@@ -1220,12 +1220,12 @@ export function createFlow(
     }
     const programs = [glintProg, dustProg, downProg, blurProg, compProg, fieldProg];
     gl.flush();
-    const queuedAt = performance.now();
 
     const finishLink = () => {
       if (disposed || !gl || gl.isContextLost()) return;
-      if (parallel && (typeof document !== "undefined" || performance.now() - queuedAt < 250) &&
-          programs.some(p => !gl!.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR))) {
+      // A cold driver can take far longer than 250 ms. A synchronous
+      // LINK_STATUS query during that window also stalls the compositor.
+      if (parallel && programs.some(p => !gl!.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR))) {
         linkFrame = requestAnimationFrame(finishLink);
         return;
       }
@@ -1312,7 +1312,9 @@ export function createFlow(
     resizePending = false;
     fullField = true;
     if (!gl || W <= 0 || H <= 0) return;
-    const dpr = Math.min(view.dpr, 2);
+    // Only the soft background is undersampled. Text, UI and the logo
+    // keep the full device resolution.
+    const dpr = Math.min(view.dpr, view.compact ? 1.25 : 2);
     // Apply the existing adaptive steps to the capped buffer. At high DPR,
     // scaling before the cap produced identical allocations at several levels.
     const k = Math.min(dpr, Math.sqrt(MAX_PIXELS / (W * H))) * QUALITY_LEVELS[quality];
