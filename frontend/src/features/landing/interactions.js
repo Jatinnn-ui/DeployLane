@@ -115,7 +115,7 @@ export function mountLanding(page, route) {
       return;
     }
     const canvas = document.createElement("canvas");
-    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+    canvas.className = "glyph-surface";
     let worker;
     let visible = false;
     const controller = new AbortController();
@@ -147,6 +147,9 @@ export function mountLanding(page, route) {
         event.preventDefault();
         stop();
         fallback();
+      };
+      worker.onmessage = ({ data }) => {
+        if (data.ready && !disposed && worker) canvas.dataset.ready = data.ready;
       };
       const surface = canvas.transferControlToOffscreen();
       const attributes = Object.fromEntries([...glyph.attributes].map(a => [a.name, a.value]));
@@ -213,14 +216,16 @@ export function mountLanding(page, route) {
     }, { timeout: 250 });
   }
   const slidesWarmup = setTimeout(prepareSlide, 600);
-  // Avoid two cold driver initializations at once. A direct jump or fast
-  // swipe always starts the card independently, even without a flow context.
+  // Start after the first paint, or immediately on a deep link.
   const approachingCard = new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting) prepareGlyph();
   }, { rootMargin: "150% 0px" });
   approachingCard.observe(glyph);
-  listen(page, "footer-frame", prepareGlyph, { once: true });
+  const cardFrame = requestAnimationFrame(() => {
+    if (HTMLCanvasElement.prototype.transferControlToOffscreen) prepareGlyph();
+  });
   cleanup.push(() => {
+    cancelAnimationFrame(cardFrame);
     clearTimeout(slidesWarmup);
     if (idle !== undefined) cancelIdleCallback(idle);
     stepImages.disconnect();

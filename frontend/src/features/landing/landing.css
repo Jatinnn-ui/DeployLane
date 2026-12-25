@@ -2897,8 +2897,7 @@ html:has(.lane-site) {
   width: 100%;
   height: 100%;
 }
-.lane-site[data-theme="light"] .vfoot:not(:has(.vfoot-bg [data-palette="light"]))::before,
-.lane-site[data-theme="dark"] .vfoot:not(:has(.vfoot-bg [data-palette="dark"]))::before {
+.lane-site .vfoot::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -3382,6 +3381,38 @@ html:has(.lane-site) {
   display: block;
   opacity: 0.8;
   mask-image: linear-gradient(105deg, #0001 5%, #0004 32%, #000 52%, #0005 80%, #0009);
+}
+.lane-site glyph-card-black::before,
+.lane-site .glyph-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.lane-site glyph-card-black::before {
+  content: "";
+  background: var(--cta-frame) center / 100% 100% no-repeat;
+}
+.lane-site .glyph-surface {
+  opacity: 0;
+}
+.lane-site[data-theme="dark"] .glyph-surface[data-ready="dark"],
+.lane-site[data-theme="light"] .glyph-surface[data-ready="light"] {
+  opacity: 1;
+}
+.lane-site[data-theme="dark"] .vfoot:has(.vfoot-bg canvas[data-palette="dark"])::before,
+.lane-site[data-theme="light"] .vfoot:has(.vfoot-bg canvas[data-palette="light"])::before,
+.lane-site[data-theme="dark"] glyph-card-black:has([data-ready="dark"])::before,
+.lane-site[data-theme="light"] glyph-card-black:has([data-ready="light"])::before {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lane-site .vfoot::before,
+  .lane-site glyph-card-black::before,
+  .lane-site .glyph-surface {
+    transition: opacity 140ms linear;
+  }
 }
 .lane-site .cta h2,
 .lane-site .cta .buttons {
@@ -3963,6 +3994,8 @@ html:has(.lane-site) {
   overflow-x: clip;
   --flow-frame: url(/landing/lane/flow-wide-dark.webp);
 }
+.lane-site glyph-card-black { --cta-frame: url(/landing/lane/cta-wide-dark.webp); }
+.lane-site[data-theme="light"] glyph-card-black { --cta-frame: url(/landing/lane/cta-wide-light.webp); }
 .lane-site[data-theme="light"] :is(.hero-stage, .vfoot) {
   --flow-frame: url(/landing/lane/flow-wide-light.webp);
 }
@@ -3976,6 +4009,8 @@ html:has(.lane-site) {
   background: var(--flow-frame) center / 100% 100% no-repeat;
 }
 @media (max-width: 720px) {
+  .lane-site glyph-card-black { --cta-frame: url(/landing/lane/cta-small-dark.webp); }
+  .lane-site[data-theme="light"] glyph-card-black { --cta-frame: url(/landing/lane/cta-small-light.webp); }
   .lane-site :is(.hero-stage, .vfoot) {
     --flow-frame: url(/landing/lane/flow-small-dark.webp);
   }
@@ -3984,7 +4019,9 @@ html:has(.lane-site) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .lane-site :is(.hero-stage, .vfoot)::before {
+  .lane-site[data-theme="dark"] .vfoot:not(:has(.vfoot-bg [data-palette="dark"]))::before,
+  .lane-site[data-theme="light"] .vfoot:not(:has(.vfoot-bg [data-palette="light"]))::before,
+  .lane-site .hero-stage::before {
     animation: lane-start-flow 6s ease-in-out infinite alternate;
   }
 }
