@@ -97,7 +97,7 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 */
-"use strict";
+import { createGlyphField } from "./glyph-field";
 (() => {
   function Xe(o, r) {
     let { DEFAULTS: b, create: y } = r,
@@ -634,11 +634,6 @@ void main(){
       }
       ((ce = v.slice(0, Ge)), (k = !0));
     }
-    return renderCard(t, m, h, b, C, I, () => ce, { g, le, ue, ze, O, dark: () => se });
-  }
-
-  // Both paths use the same atlas, simulation, trail and shader passes.
-  function renderCard(t, m, h, b, C, I, rectangles, dom) {
     let e = null,
       fe = null,
       de = null,
@@ -679,7 +674,7 @@ void main(){
     function finishLink() {
       linkFrame = 0;
       if (te || Ae || e.isContextLost()) return;
-      if (dom && parallel && (!e.getProgramParameter(fe.p, parallel.COMPLETION_STATUS_KHR) ||
+      if (parallel && (!e.getProgramParameter(fe.p, parallel.COMPLETION_STATUS_KHR) ||
                        !e.getProgramParameter(de.p, parallel.COMPLETION_STATUS_KHR))) {
         linkFrame = requestAnimationFrame(finishLink);
         return;
@@ -732,7 +727,7 @@ void main(){
       if (v === S.key) return;
       let E = Math.ceil(Math.sqrt(c.length)),
         a = Math.ceil(c.length / E),
-        p = dom ? document.createElement("canvas") : new OffscreenCanvas(E * V, a * V);
+        p = document.createElement("canvas");
       ((p.width = E * V), (p.height = a * V));
       let d = p.getContext("2d", { willReadFrequently: !0 });
       ((d.fillStyle = "#000"),
@@ -789,7 +784,7 @@ void main(){
     let measuredDpr = 0;
     function nt() {
       if (!e) return;
-      const n = Math.min(dom ? window.devicePixelRatio : h.dpr, C);
+      const n = Math.min(window.devicePixelRatio, C);
       if (measuredDpr === n && x[0] > 0) return;
       measuredDpr = n;
       let s = Math.max(1, Math.round(h.clientWidth * n)),
@@ -867,7 +862,7 @@ void main(){
         (n.clientY - s.top) / (s.height || 1),
       );
     };
-    if (dom) (h.addEventListener("pointermove", Fe),
+    (h.addEventListener("pointermove", Fe),
       h.addEventListener("pointerdown", Fe));
     // Reuse upload buffers. The shader only reads the active rectangle and trail counts.
     const rectData = new Float32Array(Ge * 4);
@@ -904,7 +899,6 @@ void main(){
         e.uniform1f(a.uEdgeInk, t.edgeInk),
         e.uniform1f(a.uColorScale, t.colorScale));
       let p = rectData;
-      const ce = rectangles();
       (ce.forEach((D, R) => {
         let [A, M] = E(D[0], D[1]),
           [Se, De] = E(D[2], D[3]);
@@ -980,44 +974,13 @@ void main(){
     function Ee() {
       oe ||
         !ve ||
-        (dom && document.hidden) ||
+        document.hidden ||
         te ||
         ((oe = !0), (xe = performance.now()), (P = requestAnimationFrame(Ke)));
     }
     function Ce() {
       ((oe = !1), P && cancelAnimationFrame(P), (P = 0));
     }
-    if (!dom) {
-      ve = false;
-      const start = () => {
-        if (!Ie()) throw new Error("CTA WebGL unavailable");
-        finishLink();
-      };
-      m.addEventListener("webglcontextlost", event => {
-        event.preventDefault();
-        Ae = true;
-        cancelAnimationFrame(linkFrame);
-      });
-      m.addEventListener("webglcontextrestored", () => {
-        Ae = false;
-        measuredDpr = 0;
-        start();
-      });
-      start();
-      ut().then(() => { J = true; k = true; G(); });
-      return { pointer: be, update(view) {
-        Object.assign(h, view);
-        t.density = Math.min(80, Math.max(12, Math.round(h.clientHeight / 11)));
-        const dark = view.appearance === "dark";
-        for (const key of He(Y)) I[key] = dark ? t[key + "Dark"] : t[key];
-        measuredDpr = 0;
-        k = true;
-        G();
-        ve = view.visible && !view.reduced;
-        if (ve) Ee(); else Ce();
-      }};
-    }
-    const { g, le, ue, ze, O } = dom;
     let qe = new IntersectionObserver((n) => {
       ((ve = n[n.length - 1].isIntersecting), ve ? Ee() : Ce());
     });
@@ -1065,7 +1028,7 @@ void main(){
       Ee(),
       {
         get dark() {
-          return dom.dark();
+          return se;
         },
         values() {
           return Object.assign({}, t);
@@ -1233,9 +1196,9 @@ void main(){
           .filter(([key]) => Object.hasOwn(attrs, key))
           .map(([key, value]) => [attrs[key], value]));
         const settings = { ...Me, ...Je(Y)(options) };
-        const colors = {};
-        for (const key of He(Y)) colors[key] = settings[data.view.appearance === "dark" ? key + "Dark" : key];
-        renderer = renderCard(settings, data.canvas, data.view, {}, 2, colors, () => [], null);
+        const font = new FontFace(Be, "url(data:font/woff2;base64," + Ze + ")", {weight: "100 900"});
+        const loaded = font.load().then(face => self.fonts.add(face)).catch(() => {});
+        renderer = createGlyphField(data.canvas, settings, mt(settings.seed), Be, loaded);
       }
       renderer.update(data.view);
     };
