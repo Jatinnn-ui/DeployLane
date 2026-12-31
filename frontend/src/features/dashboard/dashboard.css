@@ -1,0 +1,15 @@
+.overview .metal-fill {
+  min-height: 40px;
+  white-space: nowrap;
+  transition: transform .2s ease;
+}
+.overview .metal-fill:hover { transform: translateY(-1px); }
+.overview .text-accent { color: var(--dl-link); }
+.overview .project-tile:hover { border-color: var(--dl-accent-border); }
+.overview .page-title { font-weight: 800; letter-spacing: -.04em; }
+.overview .meta-label { color: var(--dl-content-secondary); }
+@media (max-width: 639px) {
+  .overview > header { flex-flow: row wrap; align-items: center; }
+  .overview > header > div:first-child { flex: 1; min-width: 120px; }
+  .overview .metal-fill { padding-inline: 12px; font-size: 13px; }
+}

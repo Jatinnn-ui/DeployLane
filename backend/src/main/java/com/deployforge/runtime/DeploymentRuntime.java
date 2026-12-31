@@ -60,6 +60,12 @@ public interface DeploymentRuntime {
     /** Removes an image previously built by DeployForge. Idempotent. */
     void removeImage(String imageTag);
 
+    /**
+     * Pulls a public base image into the local store so a later build does not pay the pull cost.
+     * Best-effort: returns false (never throws) when the engine is unreachable or the pull fails.
+     */
+    boolean pullImage(String imageRef, Duration timeout);
+
     /** Container ids managed by DeployForge, optionally filtered by label. */
     List<ManagedContainer> listManagedContainers();
 

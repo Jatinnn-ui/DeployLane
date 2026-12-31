@@ -39,13 +39,17 @@ public class Project extends AuditedEntity {
     @Column(name = "description", length = 1000)
     private String description;
 
-    @Column(name = "repository_owner", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source_type", nullable = false, length = 16)
+    private SourceType sourceType = SourceType.GITHUB;
+
+    @Column(name = "repository_owner")
     private String repositoryOwner;
 
-    @Column(name = "repository_name", nullable = false)
+    @Column(name = "repository_name")
     private String repositoryName;
 
-    @Column(name = "repository_url", nullable = false, length = 1024)
+    @Column(name = "repository_url", length = 1024)
     private String repositoryUrl;
 
     @Column(name = "repository_id")
@@ -54,8 +58,11 @@ public class Project extends AuditedEntity {
     @Column(name = "repository_private", nullable = false)
     private boolean repositoryPrivate;
 
-    @Column(name = "default_branch", nullable = false)
+    @Column(name = "default_branch")
     private String defaultBranch;
+
+    @Column(name = "upload_archive_path", length = 1024)
+    private String uploadArchivePath;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "framework", length = 64)
@@ -117,9 +124,32 @@ public class Project extends AuditedEntity {
         this.defaultBranch = defaultBranch;
         this.createdBy = createdBy;
         this.status = ProjectStatus.ACTIVE;
+        this.sourceType = SourceType.GITHUB;
     }
 
+    /**
+     * Creates a project whose code was uploaded as an archive rather than cloned from GitHub. Repo
+     * fields stay null; the branch is a synthetic label so historic snapshots still read sensibly.
+     */
+    public static Project upload(
+            UUID workspaceId, String name, String slug, UUID createdBy) {
+        Project project = new Project();
+        project.workspaceId = workspaceId;
+        project.name = name;
+        project.slug = slug;
+        project.createdBy = createdBy;
+        project.status = ProjectStatus.ACTIVE;
+        project.sourceType = SourceType.UPLOAD;
+        project.defaultBranch = "upload";
+        project.repositoryPrivate = false;
+        return project;
+    }
+
+    /** A display label for the source, null-safe for uploaded projects that have no repository. */
     public String repositoryFullName() {
+        if (repositoryOwner == null || repositoryName == null) {
+            return name;
+        }
         return repositoryOwner + "/" + repositoryName;
     }
 
@@ -273,5 +303,25 @@ public class Project extends AuditedEntity {
 
     public UUID getCreatedBy() {
         return createdBy;
+    }
+
+    public SourceType getSourceType() {
+        return sourceType == null ? SourceType.GITHUB : sourceType;
+    }
+
+    public void setSourceType(SourceType sourceType) {
+        this.sourceType = sourceType;
+    }
+
+    public boolean isUpload() {
+        return getSourceType() == SourceType.UPLOAD;
+    }
+
+    public String getUploadArchivePath() {
+        return uploadArchivePath;
+    }
+
+    public void setUploadArchivePath(String uploadArchivePath) {
+        this.uploadArchivePath = uploadArchivePath;
     }
 }

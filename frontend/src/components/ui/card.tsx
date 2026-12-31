@@ -5,7 +5,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-card border border-border-subtle bg-surface-alt shadow-[var(--dl-shadow-inset-card)] transition-[border-color,background-color] duration-200',
+        'product-card overflow-hidden rounded-card border border-border-subtle bg-surface-alt shadow-[var(--dl-shadow-inset-card)] transition-[border-color,background-color] duration-200',
         className,
       )}
       {...props}
@@ -29,7 +29,7 @@ export function CardHeader({
   return (
     <div
       className={cn(
-        'flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4',
+        'product-card-head flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4',
         className,
       )}
     >

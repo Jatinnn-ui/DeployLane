@@ -1,0 +1,141 @@
+.release-page {
+  display: grid;
+  gap: 1.35rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.release-head,
+.release-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.release-head {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.release-head h1 span {
+  color: var(--lime);
+}
+.release-head svg {
+  flex: none;
+}
+.release-actions {
+  gap: 0.55rem;
+}
+.release-actions button {
+  min-height: 2.5rem;
+}
+.release-grid,
+.release-metadata {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 29%);
+}
+.release-grid aside {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.release-metadata {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+.release-metadata dl > div {
+  display: grid;
+  grid-template-columns: minmax(5rem, auto) minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: baseline;
+}
+.release-metadata dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.release-metadata dt {
+  font-size: 0.79rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+@media (max-width: 76rem) {
+  .release-metadata {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .release-metadata > :last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 64rem) {
+  .release-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 42rem) {
+  .release-metadata {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .release-actions {
+    width: 100%;
+  }
+  .release-actions button {
+    flex: auto;
+    padding-inline: 0.7rem;
+  }
+}
+
+.release-trigger, .release-count {
+  font-size: .825rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sub);
+}
+.release-trigger { padding-left: .75rem; border-left: 1px solid var(--high); }
+.release-state[data-tone="working"] { color: var(--text); }
+.release-state[data-tone="working"]::before,
+.release-steps [data-status="RUNNING"] > span.relative {
+  background: transparent;
+  border: 2px dashed var(--blue);
+  width: .9rem;
+  height: .9rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .release-state[data-tone="working"]::before,
+  .release-steps [data-status="RUNNING"] > span.relative { animation: release-spin 5s linear infinite; }
+}
+@keyframes release-spin { to { transform: rotate(360deg); } }
+.release-actions button[data-variant="secondary"] {
+  font-weight: 590;
+  padding-inline: 1.1rem;
+  background: linear-gradient(var(--hover), var(--card));
+  border: 1px solid var(--high);
+  box-shadow: inset 0 1px #ffffff12;
+  border-radius: 999px;
+}
+.release-actions button.release-cancel { color: var(--bad); border-color: color-mix(in srgb,var(--bad) 44%,var(--line)); }
+.release-actions button:enabled:hover { border-color: currentColor; }
+.release-actions button:disabled { opacity: 1; color: var(--dim); background: var(--bg); border-color: var(--line); }
+.release-steps li { gap: .72rem; padding-bottom: 1.05rem; }
+.release-steps li:last-child { padding-bottom: 0; }
+.release-steps li > span.relative { width: 1.15rem; height: 1.15rem; margin-top: .18rem; }
+.release-steps li > span.absolute { left: .55rem; top: 1.35rem; height: calc(100% - 1.15rem); background: var(--line); }
+.release-steps [data-status="SUCCEEDED"] > span.absolute { background: color-mix(in srgb,var(--live) 45%,var(--line)); }
+.release-steps [data-status="SUCCEEDED"] > span.relative { background: #bdf721; border: none; color: #182100; }
+.release-steps [data-status="SUCCEEDED"] svg { stroke-width: 3; }
+.release-steps [data-status="RUNNING"] > span.relative { margin: .3rem .125rem 0; }
+.release-steps [data-status="RUNNING"] svg, .release-steps [data-status="PENDING"] svg { opacity: 0; }
+.release-steps [data-status="PENDING"] > span.relative {
+  width: .64rem; height: .64rem; margin: .45rem .255rem 0; border-color: var(--dim);
+}
+.release-steps li > div > div p { font-weight: 550; }
+.release-steps [data-status="RUNNING"] p:first-child { color: var(--blue); }
+.release-flow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  mask-image: linear-gradient(100deg, #0002, #0006 55%, #000b);
+}
+.release-page .log-panel .log-output { position: relative; background: transparent; padding: .85rem 1rem; }
+.release-page .log-output td:last-child.text-content-secondary { color: var(--text); }
+.release-page .log-controls :is(input,select) { border-radius: .5rem; font-size: .8125rem; }
+.release-page .log-panel h2, .release-page .section-title { font-weight: 660; letter-spacing: -.02em; }

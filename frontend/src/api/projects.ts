@@ -50,6 +50,35 @@ export function useImportProject() {
   });
 }
 
+export interface UploadProjectInput {
+  file: File;
+  name?: string;
+  workspaceId?: string | null;
+  rootDirectory?: string;
+  environmentVariables?: { key: string; value: string }[];
+}
+
+/** Deploy from an uploaded zip - no GitHub needed. Sent as multipart/form-data. */
+export function useUploadProject() {
+  const queryClient = useQueryClient();
+  return useMutation<Project, Error, UploadProjectInput>({
+    mutationFn: (input) => {
+      const form = new FormData();
+      form.append('file', input.file);
+      if (input.name) form.append('name', input.name);
+      if (input.workspaceId) form.append('workspaceId', input.workspaceId);
+      if (input.rootDirectory) form.append('rootDirectory', input.rootDirectory);
+      if (input.environmentVariables && input.environmentVariables.length > 0) {
+        form.append('environmentVariables', JSON.stringify(input.environmentVariables));
+      }
+      return apiClient.postForm<Project>('/api/v1/projects/upload', form);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['projects'] });
+    },
+  });
+}
+
 export function useUpdateProject(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -86,10 +115,16 @@ export function useEnvironments(projectId: string | undefined) {
 export function useUpdateEnvironment(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { environmentId: string; branch?: string; autoDeployEnabled?: boolean }) =>
+    mutationFn: (input: {
+      environmentId: string;
+      branch?: string;
+      autoDeployEnabled?: boolean;
+      requiresApproval?: boolean;
+    }) =>
       apiClient.patch<EnvironmentResponse>(`/api/v1/environments/${input.environmentId}`, {
         branch: input.branch,
         autoDeployEnabled: input.autoDeployEnabled,
+        requiresApproval: input.requiresApproval,
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.environments(projectId) });

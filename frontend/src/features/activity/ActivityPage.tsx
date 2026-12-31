@@ -1,6 +1,8 @@
-import { Activity } from 'lucide-react';
+import { Activity, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useActivityFeed } from '@/api/platform';
+import { useWorkspaceScope } from '@/features/workspace/useWorkspaceScope';
+import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/feedback';
 import { PageHeader, Pagination } from '@/components/ui/page';
@@ -9,13 +11,17 @@ import { ActivityList } from '@/features/activity/ActivityList';
 /** Workspace-wide audit trail. Append only on the backend, so this is a faithful history. */
 export function ActivityPage() {
   const [page, setPage] = useState(0);
-  const { data, isLoading, error, refetch } = useActivityFeed({ kind: 'global' }, page);
+  const { selected: workspace } = useWorkspaceScope();
+  const { data, isLoading, isFetching, error, refetch } = useActivityFeed(workspace ? { kind: 'workspace', id: workspace.id } : { kind: 'global' }, page);
 
   return (
-    <div className="space-y-6">
+    <div className="activity-page space-y-6">
       <PageHeader
         title="Activity"
-        description="Imports, deployments, rollbacks and configuration changes across your workspaces."
+        actions={<Button className="refresh-action" aria-busy={isFetching} disabled={isFetching} onClick={() => void refetch()} size="sm">
+          <RefreshCw size={15} /> Refresh
+        </Button>}
+        description={workspace?.name ?? 'Imports, deployments, rollbacks and configuration changes across your workspaces.'}
       />
 
       <Card>

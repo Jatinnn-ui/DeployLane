@@ -106,6 +106,13 @@ class GitHubWebhookVerifierTest {
                         "https://github.com/login/oauth/authorize",
                         "https://github.com/login/oauth/access_token",
                         "repo"),
+                new DeployForgeProperties.Google(
+                        "",
+                        "",
+                        "https://accounts.google.com/o/oauth2/v2/auth",
+                        "https://oauth2.googleapis.com/token",
+                        "https://openidconnect.googleapis.com/v1/userinfo",
+                        "openid,email,profile"),
                 new DeployForgeProperties.Ai(
                         "heuristic",
                         Duration.ofSeconds(60),
@@ -135,6 +142,9 @@ class GitHubWebhookVerifierTest {
                         72,
                         "local",
                         ""),
-                new DeployForgeProperties.RateLimit(10, 6, 20, 120));
+                new DeployForgeProperties.RateLimit(10, 6, 20, 120),
+                new DeployForgeProperties.Credits(500, 125, 250, 250, 5, 500),
+                new DeployForgeProperties.Plans(4, 3, 3, 1),
+                new DeployForgeProperties.Upload(104857600, 524288000, 20000));
     }
 }

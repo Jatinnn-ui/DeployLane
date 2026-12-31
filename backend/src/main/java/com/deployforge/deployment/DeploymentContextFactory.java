@@ -94,7 +94,11 @@ public class DeploymentContextFactory {
                     .ifPresent(source -> context.setReusableImageTag(source.getImageTag()));
         }
 
-        if (!context.isImageReuse()) {
+        // Uploaded projects extract a stored archive instead of cloning; no GitHub token needed.
+        context.setUpload(project.isUpload());
+        context.setUploadArchivePath(project.getUploadArchivePath());
+
+        if (!context.isImageReuse() && !project.isUpload()) {
             credentialsService
                     .resolveCloneToken(project, deployment.getCreatedBy())
                     .ifPresent(context::setGithubToken);
@@ -103,8 +107,13 @@ public class DeploymentContextFactory {
         return context;
     }
 
-    /** GitHub HTTPS clone URL derived from the stored repository identity. */
+    /** GitHub HTTPS clone URL derived from the stored repository identity, or null for uploads. */
     private String cloneUrl(Project project) {
+        if (project.isUpload()
+                || project.getRepositoryOwner() == null
+                || project.getRepositoryName() == null) {
+            return null;
+        }
         return "https://github.com/"
                 + project.getRepositoryOwner()
                 + "/"

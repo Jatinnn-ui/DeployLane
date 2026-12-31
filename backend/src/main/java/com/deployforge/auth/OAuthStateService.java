@@ -39,20 +39,46 @@ public class OAuthStateService {
         this.properties = properties;
     }
 
+    // When a state belongs to a "connect GitHub to my existing account" flow, the stored value is
+    // prefixed with this marker followed by the user id and a newline, then the return path. Plain
+    // login states store only the return path, so the existing format is unchanged.
+    private static final String LINK_MARKER = "link:";
+    private static final String REF_MARKER = "ref:";
+
     /**
      * @param returnPath frontend path to land on after login, validated by the caller
      * @return the opaque state value
      */
     public String issue(String returnPath) {
+        return issue(returnPath, null);
+    }
+
+    /**
+     * Issues login state that also carries a referral code, so a brand-new account created on the
+     * callback can reward whoever referred them.
+     */
+    public String issue(String returnPath, String referralCode) {
+        if (referralCode != null && !referralCode.isBlank()) {
+            return store(REF_MARKER + referralCode.trim() + "\n" + normalizePath(returnPath));
+        }
+        return store(normalizePath(returnPath));
+    }
+
+    /**
+     * Issues state for a "connect GitHub to an existing, logged-in account" flow. The {@code userId}
+     * is carried through the round-trip so the callback links the identity instead of creating a new
+     * user.
+     */
+    public String issueLink(String returnPath, java.util.UUID userId) {
+        return store(LINK_MARKER + userId + "\n" + normalizePath(returnPath));
+    }
+
+    private String store(String value) {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String state = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         try {
-            redis.opsForValue()
-                    .set(
-                            KEY_PREFIX + state,
-                            returnPath == null || returnPath.isBlank() ? "/dashboard" : returnPath,
-                            properties.security().oauthStateTtl());
+            redis.opsForValue().set(KEY_PREFIX + state, value, properties.security().oauthStateTtl());
         } catch (DataAccessException e) {
             log.error("oauth_state_store_failed reason={}", e.getMessage());
             throw new BadRequestException(
@@ -60,6 +86,10 @@ public class OAuthStateService {
                     "Login cannot start because Redis is unavailable. Try again once the platform is healthy.");
         }
         return state;
+    }
+
+    private String normalizePath(String returnPath) {
+        return returnPath == null || returnPath.isBlank() ? "/dashboard" : returnPath;
     }
 
     /**
@@ -73,6 +103,14 @@ public class OAuthStateService {
      * @throws BadRequestException when the state is unknown or expired
      */
     public String consume(String state, String stateFromCookie) {
+        return consumeDetailed(state, stateFromCookie).returnPath();
+    }
+
+    /**
+     * Consumes the state exactly once and returns the stored return path plus, for a link flow, the
+     * user id to attach the GitHub identity to.
+     */
+    public StateData consumeDetailed(String state, String stateFromCookie) {
         if (state == null || state.isBlank()) {
             throw new BadRequestException(ErrorCode.GITHUB_OAUTH_ERROR, "Missing OAuth state parameter");
         }
@@ -89,20 +127,58 @@ public class OAuthStateService {
             log.info("oauth_state_cookie_absent state={} - falling back to Redis-only validation", state.substring(0, Math.min(8, state.length())));
         }
         String key = KEY_PREFIX + state;
-        String returnPath;
+        String value;
         try {
-            returnPath = redis.opsForValue().getAndDelete(key);
+            value = redis.opsForValue().getAndDelete(key);
         } catch (DataAccessException e) {
             log.error("oauth_state_consume_failed reason={}", e.getMessage());
             throw new BadRequestException(
                     ErrorCode.GITHUB_OAUTH_ERROR, "Login could not be completed. Try again.");
         }
-        if (returnPath == null) {
+        if (value == null) {
             throw new BadRequestException(
                     ErrorCode.GITHUB_OAUTH_ERROR,
                     "This login attempt has expired or was already used. Start the login again.");
         }
-        return returnPath;
+        return parse(value);
+    }
+
+    private StateData parse(String value) {
+        if (value.startsWith(LINK_MARKER)) {
+            String body = value.substring(LINK_MARKER.length());
+            int newline = body.indexOf('\n');
+            if (newline > 0) {
+                String idPart = body.substring(0, newline);
+                String path = body.substring(newline + 1);
+                try {
+                    return new StateData(path, java.util.UUID.fromString(idPart), null);
+                } catch (IllegalArgumentException e) {
+                    log.warn("oauth_state_bad_link_user_id");
+                }
+            }
+            return new StateData("/dashboard", null, null);
+        }
+        if (value.startsWith(REF_MARKER)) {
+            String body = value.substring(REF_MARKER.length());
+            int newline = body.indexOf('\n');
+            if (newline > 0) {
+                String code = body.substring(0, newline);
+                String path = body.substring(newline + 1);
+                return new StateData(path, null, code);
+            }
+            return new StateData("/dashboard", null, null);
+        }
+        return new StateData(value, null, null);
+    }
+
+    /**
+     * The decoded state: where to send the browser, which user to attach to (link flow), and the
+     * referral code to reward (signup flow). The last two are mutually exclusive in practice.
+     */
+    public record StateData(String returnPath, java.util.UUID linkUserId, String referralCode) {
+        public boolean isLink() {
+            return linkUserId != null;
+        }
     }
 
     public Optional<String> peek(String state) {

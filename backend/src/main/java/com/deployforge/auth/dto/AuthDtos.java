@@ -9,7 +9,11 @@ public final class AuthDtos {
     private AuthDtos() {}
 
     /** Told to the login page so it can explain a missing OAuth configuration instead of failing. */
-    public record AuthConfigResponse(boolean githubOauthEnabled, String loginUrl) {}
+    public record AuthConfigResponse(
+            boolean githubOauthEnabled,
+            String loginUrl,
+            boolean googleOauthEnabled,
+            String googleLoginUrl) {}
 
     public record SessionResponse(
             String accessToken,

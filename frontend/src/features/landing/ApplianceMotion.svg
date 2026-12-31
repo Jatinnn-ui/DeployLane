@@ -1,0 +1,45 @@
+<svg class="appliance" aria-hidden="true" viewBox="270 154 496 300" xmlns="http://www.w3.org/2000/svg"><defs>
+    <path id="dl-art-strip" d="M343 270L547 301Q549 301 552 300L688 233" fill="none" pathLength="100"/>
+    <linearGradient id="dl-mark-reflection" x1=".12" x2=".88" y1=".43" y2=".57">
+      <stop stop-color="var(--mark-sheen)" stop-opacity="0"/>
+      <stop offset=".2" stop-color="var(--mark-sheen)" stop-opacity=".08"/>
+      <stop offset=".36" stop-color="var(--mark-sheen)" stop-opacity=".32"/>
+      <stop offset=".5" stop-color="var(--mark-sheen)" stop-opacity=".58"/>
+      <stop offset=".64" stop-color="var(--mark-sheen)" stop-opacity=".32"/>
+      <stop offset=".8" stop-color="var(--mark-sheen)" stop-opacity=".08"/>
+      <stop offset="1" stop-color="var(--mark-sheen)" stop-opacity="0"/>
+    </linearGradient>
+    <g id="dl-art-logo" transform="translate(4 -7) scale(.44 .4)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="13" d="M33 47h18 M33 97h18"/>
+      <path stroke-width="15" d="M8 72h43"/>
+      <path stroke-width="13" d="M64 58l11 11q3 3 0 6L63 87"/>
+      <path stroke-width="20" d="M70 33l31 30q9 9 0 18L70 111"/>
+      <path stroke-width="29" d="M110 19l36 36q17 17 0 34l-36 36"/>
+    </g>
+    <mask id="dl-mark-mask" maskUnits="userSpaceOnUse" x="0" y="-8" width="82" height="60">
+      <use href="#dl-art-logo" stroke="white"/>
+    </mask>
+  <clipPath id="dl-clear-rim">
+  <path clip-rule="evenodd" d="M270 154H766V454H270Z M342 240L488 174
+         Q497 170 510 172L683 205
+         L688 328Q688 340 679 345
+         L557 404Q549 409 534 407
+         L353 381Q342 379 342 368Z"/></clipPath></defs>
+  <g class="dl-rim-sweep" stroke-linecap="round" clip-path="url(#dl-clear-rim)" fill="none">
+        <ellipse cx="518" cy="373" rx="228" ry="64" pathLength="100" stroke="var(--lime-bright)" stroke-width="3.4" stroke-dasharray="12 38"/>
+        <ellipse cx="518" cy="373" rx="228" ry="64" pathLength="100" stroke="#f7ffce" stroke-width="1.8" stroke-dasharray="8 42" stroke-dashoffset="-2"/>
+      </g>
+  <path class="dl-rail-reflection" d="M351 279V370Q351 375 355 376M524 307V395Q524 399 528 400M556 306V395M678 247V337" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="1.2" opacity=".12"/>
+  <g transform="matrix(1.08 .155 0 1 386 303)">
+  <g class="dl-logo-light" stroke="var(--logo)">
+  <g mask="url(#dl-mark-mask)" stroke="none"><rect class="mark-sheen" x="-76" y="-8" width="76" height="60" fill="url(#dl-mark-reflection)"/></g></g></g>
+  <use class="dl-strip-glint" href="#dl-art-strip" stroke="#f7ffce" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="9 110" opacity="0"/>
+  <path class="dl-lid-reflection" d="M365 235L529 260Q542 262 552 257L668 200" fill="none" stroke="#fff" stroke-width=".85" opacity=".22"/>
+  <g transform="matrix(1.19 .174 -.80 .68 486 188)">
+  <g class="dl-logo-light" stroke="var(--logo)">
+  <g mask="url(#dl-mark-mask)" stroke="none"><rect class="mark-sheen" x="-76" y="-8" width="76" height="60" fill="url(#dl-mark-reflection)"/></g></g></g>
+  <g transform="matrix(1 -.475 0 1 573 299)">
+  <circle class="activity" style="animation-delay: 0s;" cx="89" cy="11" r="1.3" fill="var(--lime)" transform="translate(0 0)"/>
+  <circle class="activity" style="animation-delay: -1.85s;" cx="89" cy="11" r="1.3" fill="var(--lime)" transform="translate(0 21)"/>
+  <circle class="activity" style="animation-delay: -3.2s;" cx="89" cy="11" r="1.3" fill="var(--lime)" transform="translate(0 42)"/></g>
+  </svg>

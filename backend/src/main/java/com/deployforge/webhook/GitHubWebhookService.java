@@ -141,6 +141,15 @@ public class GitHubWebhookService {
                                     commitMessage,
                                     commitAuthor,
                                     DeploymentTriggerType.GIT_PUSH);
+                    if (deployment == null) {
+                        // Owner is out of credits; auto deploy is skipped, not an error.
+                        log.info(
+                                "auto_deploy_skipped project={} environment={} branch={}",
+                                project.getId(),
+                                environment.getId(),
+                                branch);
+                        continue;
+                    }
                     triggered.add(project.getSlug() + "#" + deployment.getDeploymentNumber());
                     log.info(
                             "auto_deploy_triggered project={} environment={} branch={} deployment={}",
@@ -217,6 +226,11 @@ public class GitHubWebhookService {
                                     "PR #" + number,
                                     null,
                                     DeploymentTriggerType.PULL_REQUEST);
+                    if (deployment == null) {
+                        log.info(
+                                "preview_deploy_skipped project={} branch={}", project.getId(), branch);
+                        continue;
+                    }
                     triggered.add(project.getSlug() + "#" + deployment.getDeploymentNumber());
                 } catch (RuntimeException e) {
                     log.warn(

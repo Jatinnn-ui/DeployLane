@@ -35,10 +35,18 @@ public class ProjectController {
 
     private final ProjectService projectService;
     private final ProjectImportService importService;
+    private final ProjectUploadImportService uploadImportService;
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
-    public ProjectController(ProjectService projectService, ProjectImportService importService) {
+    public ProjectController(
+            ProjectService projectService,
+            ProjectImportService importService,
+            ProjectUploadImportService uploadImportService,
+            com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
         this.projectService = projectService;
         this.importService = importService;
+        this.uploadImportService = uploadImportService;
+        this.objectMapper = objectMapper;
     }
 
     @GetMapping
@@ -66,6 +74,56 @@ public class ProjectController {
             @AuthenticationPrincipal AuthenticatedUser user,
             @Valid @RequestBody ImportProjectRequest request) {
         return importService.importProject(user.userId(), request);
+    }
+
+    @PostMapping(path = "/upload", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(
+            summary = "Deploy from an uploaded archive",
+            description =
+                    "Upload a .zip of your project (no GitHub needed). DeployLane extracts it, detects the "
+                            + "framework, and creates the project with a production environment.")
+    public ProjectResponse uploadProject(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            @RequestParam(name = "name", required = false) String name,
+            @RequestParam(name = "workspaceId", required = false) UUID workspaceId,
+            @RequestParam(name = "framework", required = false) String framework,
+            @RequestParam(name = "rootDirectory", required = false) String rootDirectory,
+            @RequestParam(name = "environmentVariables", required = false) String environmentVariablesJson) {
+
+        com.deployforge.detection.Framework fw = parseFramework(framework);
+        java.util.List<com.deployforge.project.dto.ProjectDtos.InitialVariable> variables =
+                parseVariables(environmentVariablesJson);
+        return uploadImportService.importFromUpload(
+                user.userId(), workspaceId, name, fw, rootDirectory, file, variables);
+    }
+
+    private com.deployforge.detection.Framework parseFramework(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return com.deployforge.detection.Framework.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return null; // unknown framework name - let detection decide
+        }
+    }
+
+    private java.util.List<com.deployforge.project.dto.ProjectDtos.InitialVariable> parseVariables(
+            String json) {
+        if (json == null || json.isBlank()) {
+            return java.util.List.of();
+        }
+        try {
+            return objectMapper.readValue(
+                    json,
+                    new com.fasterxml.jackson.core.type.TypeReference<
+                            java.util.List<com.deployforge.project.dto.ProjectDtos.InitialVariable>>() {});
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new com.deployforge.common.error.Exceptions.BadRequestException(
+                    "Environment variables were not valid JSON.");
+        }
     }
 
     @GetMapping("/{projectId}")

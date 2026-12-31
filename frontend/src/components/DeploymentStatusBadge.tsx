@@ -8,6 +8,7 @@ import {
   Package,
   Rocket,
   Search,
+  ShieldQuestion,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ interface StatusPresentation {
  * live". Every list, card and header reads from this map so the same status never appears in two colours.
  */
 const PRESENTATION: Record<DeploymentStatus, StatusPresentation> = {
+  PENDING_APPROVAL: { label: 'Awaiting approval', tone: 'warning', icon: ShieldQuestion, inProgress: false },
   QUEUED: { label: 'Queued', tone: 'neutral', icon: Clock, inProgress: true },
   CLONING: { label: 'Cloning', tone: 'accent', icon: Search, inProgress: true },
   DETECTING: { label: 'Detecting', tone: 'accent', icon: Search, inProgress: true },

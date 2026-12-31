@@ -2,7 +2,8 @@ import { ArrowRight, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GithubIcon } from '@/components/icons/GithubIcon';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { cn } from '@/lib/utils';
 import { Wordmark } from './Wordmark';
 
@@ -14,18 +15,13 @@ import { Wordmark } from './Wordmark';
  * Only links that lead somewhere real are listed, so nothing in the header is a dead end.
  */
 const LINKS: Array<{ label: string; href: string; kind: 'anchor' | 'route' | 'external' }> = [
-  { label: 'How it Works', href: '/#product', kind: 'anchor' },
+  { label: 'How it Works', href: '/#how', kind: 'anchor' },
   { label: 'Features', href: '/#features', kind: 'anchor' },
   { label: 'Pricing', href: '/pricing', kind: 'route' },
   { label: 'Docs', href: 'https://github.com/Jatinnn-ui/DeployLane#readme', kind: 'external' },
 ];
 
-/**
- * Marketing header.
- *
- * Transparent over the hero and solid once scrolled, so the 3D scene is never cropped by a
- * bar at the top of the fold but the nav stays readable over content further down.
- */
+/** Opaque header keeps the hero texture below the navigation. */
 export function LandingNav() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -55,14 +51,14 @@ export function LandingNav() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-50 transition-colors duration-300',
+        'landing-header sticky top-0 z-50 bg-[#08090b] [[data-theme=light]_&]:bg-white',
         scrolled || menuOpen
-          ? 'border-b border-border-subtle bg-canvas/85 backdrop-blur-xl'
+          ? 'border-b border-border-subtle'
           : 'border-b border-transparent',
       )}
     >
       {/* Reference navbar is 58px at 1024px wide (5.66vw), and stays secondary to the hero. */}
-      <div className="landing-container flex h-[clamp(56px,5.66vw,90px)] items-center gap-6 text-[length:var(--dl-nav-link)]">
+      <div className="landing-container landing-nav-row flex h-[clamp(56px,5.66vw,90px)] items-center gap-6 max-[460px]:gap-2 text-[length:var(--dl-nav-link)]">
         <Link
           to="/"
           className="flex shrink-0 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
@@ -99,7 +95,8 @@ export function LandingNav() {
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-[1.4em]">
+        <div className="ml-auto flex items-center gap-[1.4em] max-[460px]:gap-2">
+          <ThemeToggle className="h-9 w-9" />
           {/* Repository action stays visible without presenting an unverified star count. */}
           <a
             href="https://github.com/Jatinnn-ui"
@@ -115,23 +112,23 @@ export function LandingNav() {
           <span className="hidden h-[1.4em] w-px bg-border-subtle md:block" aria-hidden="true" />
 
           <Link to="/login" className="hidden sm:block">
-            <span className="font-normal text-content-secondary transition-colors hover:text-content-primary">
+            <span className="font-normal text-content-primary transition-colors hover:text-content-primary">
               Sign in
             </span>
           </Link>
 
-          <Link to="/login">
-            <Button
-              variant="primary"
-              size="sm"
-              className="group h-[3.2em] gap-[0.8em] rounded-[0.4em] px-[1.6em] text-[1em] font-medium"
-            >
-              Start Deploying
-              <ArrowRight
-                className="h-[1.2em] w-[1.2em] transition-transform duration-200 group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Button>
+          <Link
+            to="/login"
+            className={cn(
+              buttonVariants({ variant: 'primary', size: 'sm', className: 'brand-cta' }),
+              'group h-[3.2em] gap-[0.8em] rounded-[0.4em] px-[1.6em] text-[1em] font-medium max-[419px]:px-3 max-[419px]:[&>svg]:hidden max-[360px]:hidden',
+            )}
+          >
+            Start Deploying
+            <ArrowRight
+              className="h-[1.2em] w-[1.2em] transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
           </Link>
 
           <button
@@ -182,13 +179,19 @@ export function LandingNav() {
                 </li>
               );
             })}
-            <li className="sm:hidden">
+            <li className="md:hidden">
               <Link
                 to="/login"
                 className="block rounded-lg px-2 py-2.5 text-[14px] font-medium text-content-secondary transition-colors hover:bg-surface-hover hover:text-content-primary"
               >
                 Sign in
               </Link>
+            </li>
+            <li className="md:hidden">
+              <a className="block px-2 py-2.5 text-sm" href="https://github.com/Jatinnn-ui" target="_blank" rel="noopener noreferrer">Star on GitHub</a>
+            </li>
+            <li className="md:hidden">
+              <Link className="block px-2 py-2.5 text-sm font-semibold text-link" to="/login" onClick={() => setMenuOpen(false)}>Start Deploying</Link>
             </li>
           </ul>
         </nav>

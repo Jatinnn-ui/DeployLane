@@ -15,6 +15,8 @@ public interface EnvironmentRepository extends JpaRepository<Environment, UUID> 
 
     List<Environment> findByProjectIdIn(List<UUID> projectIds);
 
+    long countByProjectId(UUID projectId);
+
     /** Auto deploy candidates for an incoming push. */
     List<Environment> findByProjectIdAndBranchAndAutoDeployEnabledTrue(UUID projectId, String branch);
 

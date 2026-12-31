@@ -84,7 +84,7 @@ export function ActivityList({
   compact?: boolean;
 }) {
   return (
-    <ul className="divide-y divide-border-subtle">
+    <ul className={cn('divide-y divide-border-subtle', !compact && 'event-list')}>
       {entries.map((entry) => {
         const presentation = ICONS[entry.action] ?? { icon: FileCog, tone: 'text-content-muted' };
         const Icon = presentation.icon;

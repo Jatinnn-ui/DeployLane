@@ -42,6 +42,7 @@ public final class ProjectDtos {
             EnvironmentType type,
             String branch,
             boolean autoDeployEnabled,
+            boolean requiresApproval,
             long variableCount,
             Instant createdAt) {}
 
@@ -109,10 +110,11 @@ public final class ProjectDtos {
             @NotBlank @Size(max = 64) String name,
             EnvironmentType type,
             @NotBlank @Size(max = 255) String branch,
-            boolean autoDeployEnabled) {}
+            boolean autoDeployEnabled,
+            Boolean requiresApproval) {}
 
     public record UpdateEnvironmentRequest(
-            @Size(max = 255) String branch, Boolean autoDeployEnabled) {}
+            @Size(max = 255) String branch, Boolean autoDeployEnabled, Boolean requiresApproval) {}
 
     public record ProjectListRequest(
             UUID workspaceId, @Min(0) int page, @Min(1) @Max(100) int size) {}

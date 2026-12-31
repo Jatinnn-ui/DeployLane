@@ -9,6 +9,9 @@ import com.deployforge.common.error.Exceptions.InvalidStateException;
 import com.deployforge.common.error.Exceptions.NotFoundException;
 import com.deployforge.common.util.Validators;
 import com.deployforge.config.DeployForgeProperties;
+import com.deployforge.credit.CreditService;
+import com.deployforge.credit.CreditTransactionReason;
+import com.deployforge.referral.ReferralService;
 import com.deployforge.deployment.dto.DeploymentDtos.CreateDeploymentRequest;
 import com.deployforge.deployment.dto.DeploymentDtos.DeploymentResponse;
 import com.deployforge.deployment.dto.DeploymentDtos.DeploymentSummaryResponse;
@@ -68,6 +71,9 @@ public class DeploymentService {
     private final RateLimitService rateLimitService;
     private final DeployForgeProperties properties;
     private final com.deployforge.auth.DeployAllowlistGuard deployAllowlistGuard;
+    private final CreditService creditService;
+    private final ReferralService referralService;
+    private final com.deployforge.subscription.ProjectQuotaGuard quotaGuard;
 
     public DeploymentService(
             DeploymentRepository deploymentRepository,
@@ -82,7 +88,10 @@ public class DeploymentService {
             ActivityService activityService,
             RateLimitService rateLimitService,
             DeployForgeProperties properties,
-            com.deployforge.auth.DeployAllowlistGuard deployAllowlistGuard) {
+            com.deployforge.auth.DeployAllowlistGuard deployAllowlistGuard,
+            CreditService creditService,
+            ReferralService referralService,
+            com.deployforge.subscription.ProjectQuotaGuard quotaGuard) {
         this.deploymentRepository = deploymentRepository;
         this.stepRepository = stepRepository;
         this.environmentRepository = environmentRepository;
@@ -96,6 +105,9 @@ public class DeploymentService {
         this.rateLimitService = rateLimitService;
         this.properties = properties;
         this.deployAllowlistGuard = deployAllowlistGuard;
+        this.creditService = creditService;
+        this.referralService = referralService;
+        this.quotaGuard = quotaGuard;
     }
 
     // ------------------------------------------------------------------ create
@@ -105,6 +117,7 @@ public class DeploymentService {
         deployAllowlistGuard.requireCanDeploy(userId);
         rateLimitService.checkPerMinute(
                 "deployment", userId.toString(), properties.rateLimit().deploymentPerMinute());
+        quotaGuard.requireCanDeploy(project.getWorkspaceId());
 
         requireDeployable(project);
         Environment environment = resolveEnvironment(project, request.environmentId());
@@ -113,19 +126,28 @@ public class DeploymentService {
                         ? Validators.requireBranch(request.branch())
                         : environment.getBranch();
 
-        Deployment deployment =
-                persistQueuedDeployment(
-                        project,
-                        environment,
-                        branch,
-                        DeploymentTriggerType.MANUAL,
-                        userId,
-                        null,
-                        StringUtils.hasText(request.commitSha())
-                                ? Validators.requireCommitSha(request.commitSha())
-                                : null);
-
-        enqueue(deployment, project, userId, ActivityAction.DEPLOYMENT_CREATED);
+        chargeForDeployment(userId, project, "MANUAL");
+        Deployment deployment;
+        try {
+            deployment =
+                    persistQueuedDeployment(
+                            project,
+                            environment,
+                            branch,
+                            DeploymentTriggerType.MANUAL,
+                            userId,
+                            null,
+                            StringUtils.hasText(request.commitSha())
+                                    ? Validators.requireCommitSha(request.commitSha())
+                                    : null);
+            routeAfterPersist(deployment, project, environment, userId, ActivityAction.DEPLOYMENT_CREATED);
+        } catch (RuntimeException e) {
+            refundDeployment(userId, project, "MANUAL");
+            throw e;
+        }
+        // The deployer has now spent real credits on a real deploy - proof enough to pay out any
+        // pending referral that brought them in.
+        referralService.rewardForFirstDeploy(userId);
         return get(deployment.getId(), userId);
     }
 
@@ -144,13 +166,34 @@ public class DeploymentService {
             String commitAuthor,
             DeploymentTriggerType triggerType) {
         requireDeployable(project);
-        Deployment deployment =
-                persistQueuedDeployment(
-                        project, environment, branch, triggerType, project.getCreatedBy(), null, commitSha);
-        if (commitMessage != null || commitAuthor != null) {
-            stateService.recordCommit(deployment.getId(), commitSha, commitMessage, commitAuthor);
+
+        // Auto deploys are paid for by the project owner. If they are out of credits we skip the
+        // deploy rather than fail the webhook - GitHub does not need to know, and the push is simply
+        // not deployed until the owner tops up.
+        UUID owner = project.getCreatedBy();
+        try {
+            chargeForDeployment(owner, project, triggerType.name());
+        } catch (com.deployforge.common.error.Exceptions.InsufficientCreditsException e) {
+            log.warn(
+                    "auto_deploy_skipped_insufficient_credits project={} owner={}",
+                    project.getId(),
+                    owner);
+            return null;
         }
-        enqueue(deployment, project, null, ActivityAction.AUTO_DEPLOY_TRIGGERED);
+
+        Deployment deployment;
+        try {
+            deployment =
+                    persistQueuedDeployment(
+                            project, environment, branch, triggerType, owner, null, commitSha);
+            if (commitMessage != null || commitAuthor != null) {
+                stateService.recordCommit(deployment.getId(), commitSha, commitMessage, commitAuthor);
+            }
+            routeAfterPersist(deployment, project, environment, null, ActivityAction.AUTO_DEPLOY_TRIGGERED);
+        } catch (RuntimeException e) {
+            refundDeployment(owner, project, triggerType.name());
+            throw e;
+        }
         return deployment;
     }
 
@@ -160,20 +203,27 @@ public class DeploymentService {
         deployAllowlistGuard.requireCanDeploy(userId);
         rateLimitService.checkPerMinute(
                 "deployment", userId.toString(), properties.rateLimit().deploymentPerMinute());
+        quotaGuard.requireCanDeploy(project.getWorkspaceId());
         requireDeployable(project);
 
         Environment environment = requireEnvironment(source.getEnvironmentId());
-        Deployment deployment =
-                persistQueuedDeployment(
-                        project,
-                        environment,
-                        source.getBranch(),
-                        DeploymentTriggerType.REDEPLOY,
-                        userId,
-                        source.getId(),
-                        source.getCommitSha());
-
-        enqueue(deployment, project, userId, ActivityAction.DEPLOYMENT_CREATED);
+        chargeForDeployment(userId, project, "REDEPLOY");
+        Deployment deployment;
+        try {
+            deployment =
+                    persistQueuedDeployment(
+                            project,
+                            environment,
+                            source.getBranch(),
+                            DeploymentTriggerType.REDEPLOY,
+                            userId,
+                            source.getId(),
+                            source.getCommitSha());
+            routeAfterPersist(deployment, project, environment, userId, ActivityAction.DEPLOYMENT_CREATED);
+        } catch (RuntimeException e) {
+            refundDeployment(userId, project, "REDEPLOY");
+            throw e;
+        }
         return get(deployment.getId(), userId);
     }
 
@@ -190,6 +240,7 @@ public class DeploymentService {
         deployAllowlistGuard.requireCanDeploy(userId);
         rateLimitService.checkPerMinute(
                 "deployment", userId.toString(), properties.rateLimit().deploymentPerMinute());
+        quotaGuard.requireCanDeploy(project.getWorkspaceId());
         requireDeployable(project);
 
         if (target.getStatus() != DeploymentStatus.READY && target.getStatus() != DeploymentStatus.STOPPED) {
@@ -228,7 +279,7 @@ public class DeploymentService {
         stateService.recordCommit(
                 deployment.getId(), target.getCommitSha(), target.getCommitMessage(), target.getCommitAuthor());
 
-        enqueue(deployment, project, userId, ActivityAction.DEPLOYMENT_ROLLED_BACK);
+        routeAfterPersist(deployment, project, environment, userId, ActivityAction.DEPLOYMENT_ROLLED_BACK);
         log.info(
                 "rollback_created deployment={} target={} project={}",
                 deployment.getId(),
@@ -253,6 +304,68 @@ public class DeploymentService {
         queue.requestCancellation(deploymentId);
         stateService.requestCancellation(deploymentId);
         log.info("deployment_cancellation_requested deployment={} by={}", deploymentId, userId);
+    }
+
+    /**
+     * Approves a deployment that is held awaiting approval: it moves to QUEUED and is enqueued to run
+     * now. The approver must hold {@code APPROVE_DEPLOYMENT} (ADMIN/OWNER), which the requester
+     * (a DEVELOPER) does not - so a deploy cannot be self-approved by a developer.
+     */
+    public DeploymentResponse approve(UUID deploymentId, UUID userId) {
+        Deployment deployment = require(deploymentId);
+        Project project = accessGuard.require(deployment.getProjectId(), userId, Permission.APPROVE_DEPLOYMENT);
+        requirePendingApproval(deployment);
+
+        stateService.transition(deploymentId, DeploymentStatus.QUEUED);
+        queue.enqueue(deploymentId);
+        activityService.record(
+                project.getWorkspaceId(),
+                project.getId(),
+                userId,
+                userRepository.findById(userId).map(User::displayName).orElse("unknown"),
+                ActivityAction.DEPLOYMENT_APPROVED,
+                "DEPLOYMENT",
+                deploymentId.toString(),
+                Map.of("deploymentNumber", deployment.getDeploymentNumber()));
+        log.info("deployment_approved deployment={} by={}", deploymentId, userId);
+        return get(deploymentId, userId);
+    }
+
+    /**
+     * Rejects a held deployment: it moves to CANCELLED and the credits spent at creation are refunded
+     * to whoever paid, so a rejected deploy costs nothing.
+     */
+    public DeploymentResponse reject(UUID deploymentId, UUID userId) {
+        Deployment deployment = require(deploymentId);
+        Project project = accessGuard.require(deployment.getProjectId(), userId, Permission.APPROVE_DEPLOYMENT);
+        requirePendingApproval(deployment);
+
+        stateService.transition(deploymentId, DeploymentStatus.CANCELLED);
+        if (deployment.getCreatedBy() != null) {
+            refundDeployment(deployment.getCreatedBy(), project, "REJECTED");
+        }
+        activityService.record(
+                project.getWorkspaceId(),
+                project.getId(),
+                userId,
+                userRepository.findById(userId).map(User::displayName).orElse("unknown"),
+                ActivityAction.DEPLOYMENT_REJECTED,
+                "DEPLOYMENT",
+                deploymentId.toString(),
+                Map.of("deploymentNumber", deployment.getDeploymentNumber()));
+        log.info("deployment_rejected deployment={} by={}", deploymentId, userId);
+        return get(deploymentId, userId);
+    }
+
+    private void requirePendingApproval(Deployment deployment) {
+        if (deployment.getStatus() != DeploymentStatus.PENDING_APPROVAL) {
+            throw new InvalidStateException(
+                    "Deployment #"
+                            + deployment.getDeploymentNumber()
+                            + " is "
+                            + deployment.getStatus()
+                            + ", not awaiting approval.");
+        }
     }
 
     // ------------------------------------------------------------------ reads
@@ -433,6 +546,49 @@ public class DeploymentService {
         deploymentRepository.save(managed);
     }
 
+    /**
+     * After a deployment row is persisted, either enqueue it to run now, or - if its environment
+     * requires approval - hold it in PENDING_APPROVAL for an authorized user to approve or reject.
+     * Centralises the decision so every deploy path (manual, redeploy, rollback, webhook) behaves the
+     * same.
+     */
+    private void routeAfterPersist(
+            Deployment deployment,
+            Project project,
+            Environment environment,
+            UUID actorId,
+            ActivityAction enqueuedAction) {
+        if (environment.isRequiresApproval()) {
+            holdForApproval(deployment, project, actorId);
+        } else {
+            enqueue(deployment, project, actorId, enqueuedAction);
+        }
+    }
+
+    /** Moves a just-created deployment into PENDING_APPROVAL and records the request on the timeline. */
+    private void holdForApproval(Deployment deployment, Project project, UUID actorId) {
+        stateService.transition(deployment.getId(), DeploymentStatus.PENDING_APPROVAL);
+        activityService.record(
+                project.getWorkspaceId(),
+                project.getId(),
+                actorId,
+                actorId == null
+                        ? "GitHub"
+                        : userRepository.findById(actorId).map(User::displayName).orElse("unknown"),
+                ActivityAction.DEPLOYMENT_APPROVAL_REQUESTED,
+                "DEPLOYMENT",
+                deployment.getId().toString(),
+                Map.of(
+                        "deploymentNumber", deployment.getDeploymentNumber(),
+                        "branch", deployment.getBranch(),
+                        "trigger", deployment.getTriggerType().name()));
+        log.info(
+                "deployment_held_for_approval deployment={} project={} number={}",
+                deployment.getId(),
+                project.getId(),
+                deployment.getDeploymentNumber());
+    }
+
     private void enqueue(
             Deployment deployment, Project project, UUID actorId, ActivityAction action) {
         queue.enqueue(deployment.getId());
@@ -456,6 +612,27 @@ public class DeploymentService {
                 project.getId(),
                 deployment.getDeploymentNumber(),
                 deployment.getTriggerType());
+    }
+
+    /**
+     * Charges the deployer's wallet before any deployment row is written, so an account without
+     * enough credits is turned away cleanly with nothing persisted.
+     */
+    private void chargeForDeployment(UUID userId, Project project, String trigger) {
+        creditService.spend(
+                userId,
+                properties.credits().deploymentCost(),
+                CreditTransactionReason.DEPLOYMENT_SPEND,
+                Map.of("projectId", project.getId().toString(), "trigger", trigger));
+    }
+
+    /** Returns the charge when a deployment could not be queued after the wallet was debited. */
+    private void refundDeployment(UUID userId, Project project, String trigger) {
+        creditService.grant(
+                userId,
+                properties.credits().deploymentCost(),
+                CreditTransactionReason.REFUND,
+                Map.of("projectId", project.getId().toString(), "trigger", trigger));
     }
 
     private void requireDeployable(Project project) {

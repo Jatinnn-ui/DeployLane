@@ -102,7 +102,7 @@ export function AiPage() {
   };
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="assistant-page grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="flex min-h-[32rem] flex-col">
         <CardHeader
           title="AI DevOps assistant"
@@ -111,7 +111,7 @@ export function AiPage() {
           actions={
             status ? (
               <Badge tone={status.externalProviderActive ? 'accent' : 'neutral'}>
-                {status.activeProvider}
+                {status.externalProviderActive ? status.activeProvider : 'Local rules'}
               </Badge>
             ) : null
           }
@@ -123,11 +123,12 @@ export function AiPage() {
               Your workspace role can read AI analyses but not start new AI requests.
             </InlineNotice>
           ) : status && !status.externalProviderActive ? (
-            <InlineNotice>
-              No AI provider is configured, so answers come from DeployLane's local rules. Set{' '}
-              <code className="font-mono">AI_PROVIDER</code> and the matching API key for model backed
-              answers.
-            </InlineNotice>
+            <div className="assistant-notice">
+              <Bot size={18} aria-hidden />
+              <div><strong>Local rules are active</strong>
+                <p>To use a model, configure <code>AI_PROVIDER</code> and its API key on the server.</p>
+              </div>
+            </div>
           ) : null}
 
           <div className="flex-1 space-y-4 overflow-y-auto">
@@ -136,7 +137,7 @@ export function AiPage() {
                 <p className="text-[13px] text-content-secondary">
                   Ask about a failure, a slow build or the current state of the service.
                 </p>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="quick-prompts grid gap-2 sm:grid-cols-2">
                   {QUICK_ACTIONS.map((action) => (
                     <button
                       key={action.label}
@@ -204,11 +205,11 @@ export function AiPage() {
 
       <aside className="space-y-6">
         <Card>
-          <CardHeader title="Available tools" description="Read-only, executed by the backend" />
-          <CardBody className="space-y-1.5">
+          <CardHeader title="Available tools" description="Read-only access to project data" />
+          <CardBody className="assistant-tools">
             {(tools ?? []).map((tool) => (
-              <p key={tool} className="font-mono text-[11px] text-content-secondary">
-                {tool}
+              <p title={tool} key={tool} className="font-mono text-[11px] text-content-secondary">
+                {tool.replace(/^get(?=[A-Z])/, '').replaceAll('_', ' ').replace(/^./, c => c.toUpperCase()).replace(/([a-z])([A-Z])/g, '$1 $2')}
               </p>
             ))}
           </CardBody>

@@ -6,6 +6,7 @@
  */
 
 export type DeploymentStatus =
+  | 'PENDING_APPROVAL'
   | 'QUEUED'
   | 'CLONING'
   | 'DETECTING'
@@ -41,6 +42,7 @@ export type Permission =
   | 'DEPLOY'
   | 'CANCEL_DEPLOYMENT'
   | 'ROLLBACK'
+  | 'APPROVE_DEPLOYMENT'
   | 'MANAGE_PROJECT'
   | 'DELETE_PROJECT'
   | 'MANAGE_ENVIRONMENT'
@@ -122,6 +124,74 @@ export interface SessionResponse {
 export interface AuthConfig {
   githubOauthEnabled: boolean;
   loginUrl: string;
+  googleOauthEnabled: boolean;
+  googleLoginUrl: string;
+}
+
+/* --------------------------------------------------------------------- credits */
+
+export type CreditTransactionReason =
+  | 'SIGNUP_GRANT'
+  | 'REFERRAL_BONUS_REFERRER'
+  | 'REFERRAL_BONUS_REFEREE'
+  | 'DEPLOYMENT_SPEND'
+  | 'REFUND'
+  | 'ADMIN_ADJUSTMENT'
+  | 'PLAN_ALLOWANCE';
+
+export interface CreditTransaction {
+  id: string;
+  delta: number;
+  balanceAfter: number;
+  reason: CreditTransactionReason;
+  createdAt: string;
+}
+
+export interface CreditSummary {
+  balance: number;
+  recent: CreditTransaction[];
+}
+
+export interface ReferralEntry {
+  name: string;
+  avatarUrl: string | null;
+  status: 'PENDING' | 'REWARDED';
+  joinedAt: string;
+}
+
+export interface PlanInfo {
+  id: string;
+  name: string;
+  maxProjects: number; // 0 = unlimited
+  comingSoon: boolean;
+  active: boolean;
+}
+
+export interface AccountPlan {
+  plan: string;
+  planName: string;
+  maxProjects: number; // 0 = unlimited
+  projectsUsed: number;
+  maxMembers: number; // 0 = unlimited
+  membersUsed: number;
+  maxConcurrentDeployments: number; // 0 = unlimited
+  concurrentDeploymentsUsed: number;
+  maxEnvironmentsPerProject: number; // 0 = unlimited (per-project allowance)
+  upgradeAvailable: boolean;
+}
+
+export interface ReferralSummary {
+  code: string;
+  link: string;
+  referrals: number;
+  rewarded: number;
+  pending: number;
+  creditsEarned: number;
+  milestoneEvery: number;
+  milestoneBonus: number;
+  milestoneProgress: number;
+  nextMilestoneAt: number;
+  history: ReferralEntry[];
 }
 
 /* ----------------------------------------------------------------- workspaces */
@@ -135,6 +205,26 @@ export interface Workspace {
   permissions: Permission[];
   memberCount: number;
   createdAt: string;
+}
+
+export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED';
+
+export interface WorkspaceInvitation {
+  id: string;
+  email: string | null;
+  githubUsername: string | null;
+  role: WorkspaceRole;
+  status: InvitationStatus;
+  inviteUrl: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface InvitationPreview {
+  workspaceName: string;
+  role: WorkspaceRole;
+  status: InvitationStatus;
+  acceptable: boolean;
 }
 
 export interface WorkspaceMember {
@@ -233,6 +323,7 @@ export interface EnvironmentResponse {
   type: EnvironmentType;
   branch: string;
   autoDeployEnabled: boolean;
+  requiresApproval: boolean;
   variableCount: number;
   createdAt: string;
 }

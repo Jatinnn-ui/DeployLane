@@ -27,10 +27,10 @@ export function DialogContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink-deep/40 backdrop-blur-[2px] data-[state=open]:animate-in" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] data-[state=open]:animate-in" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-card border border-border-subtle bg-surface-alt shadow-xl',
+          'workspace-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-card border border-border-subtle bg-surface-alt shadow-xl',
           className,
         )}
       >
@@ -54,7 +54,7 @@ export function DialogContent({
         </div>
         {children ? <div className="px-5 py-5">{children}</div> : null}
         {footer ? (
-          <div className="flex items-center justify-end gap-2 border-t border-border-subtle px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle px-5 py-3.5">
             {footer}
           </div>
         ) : null}
@@ -83,7 +83,7 @@ export function DropdownContent({
         align={align}
         sideOffset={6}
         className={cn(
-          'z-50 min-w-48 overflow-hidden rounded-lg border border-border-subtle bg-surface-alt p-1 shadow-lg',
+          'workspace-menu z-50 min-w-48 max-w-[calc(100vw-1rem)] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto rounded-lg border border-border-subtle bg-surface-alt p-1 shadow-lg',
           className,
         )}
       >
@@ -100,7 +100,7 @@ export const DropdownItem = forwardRef<
   <DropdownPrimitive.Item
     ref={ref}
     className={cn(
-      'flex cursor-pointer select-none items-center gap-2.5 rounded-sm px-3 py-2 text-[13px] outline-none transition-colors',
+      'flex cursor-pointer select-none items-center gap-2.5 rounded-sm px-3 py-2 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-deep transition-colors',
       destructive
         ? 'text-danger-foreground data-[highlighted]:bg-danger-soft'
         : 'text-content-secondary data-[highlighted]:bg-surface-hover data-[highlighted]:text-content-primary',
@@ -159,7 +159,7 @@ export function TabsContent({
   className?: string;
 }) {
   return (
-    <TabsPrimitive.Content value={value} className={cn('pt-4 outline-none', className)}>
+    <TabsPrimitive.Content value={value} className={cn('pt-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-deep', className)}>
       {children}
     </TabsPrimitive.Content>
   );
@@ -192,7 +192,7 @@ export function Tooltip({
         <TooltipPrimitive.Content
           side={side}
           sideOffset={6}
-          className="z-50 max-w-xs rounded-sm border border-border-subtle bg-surface-alt px-2.5 py-1.5 text-[12px] leading-relaxed text-content-primary shadow-md"
+          className="workspace-tooltip z-50 max-w-xs rounded-sm border border-border-subtle bg-surface-alt px-2.5 py-1.5 text-[12px] leading-relaxed text-content-primary shadow-md"
         >
           {content}
           <TooltipPrimitive.Arrow className="fill-surface-alt" />

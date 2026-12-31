@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -16,7 +16,7 @@ export function NotFoundPage() {
   const homeLink = status === 'authenticated' ? '/dashboard' : '/';
 
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center px-6 text-center">
+    <div className="brand-screen missing-page flex min-h-screen flex-col items-center justify-center px-6 text-center">
       <BrandLogo className="h-9 max-w-[172px]" />
 
       <p className="mt-8 font-mono text-[52px] font-bold leading-none tracking-tight text-accent">
@@ -33,11 +33,10 @@ export function NotFoundPage() {
         . It may have been moved or deleted.
       </p>
 
-      <Link to={homeLink} className="mt-8">
-        <Button variant="primary" size="md">
+      <Link to={homeLink} className={buttonVariants({ variant: 'primary', className: 'mt-8 brand-cta' })}>
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to {status === 'authenticated' ? 'dashboard' : 'home'}
-        </Button>
+
       </Link>
     </div>
   );

@@ -79,6 +79,10 @@ public class DeploymentResourceReclaimer implements ProjectResourceReclaimer {
                 .filter(tag -> tag.startsWith(imagePrefix))
                 .forEach(runtime::removeImage);
 
+        // Uploaded projects keep their archive under rootPath/uploads/<projectId>; remove it too.
+        Path root = Path.of(properties.deployment().rootPath()).toAbsolutePath().normalize();
+        SafePaths.deleteQuietly(SafePaths.resolveInside(root, "uploads/" + projectId));
+
         log.info("project_resources_reclaimed project={} deployments={}", projectId, deployments.size());
     }
 

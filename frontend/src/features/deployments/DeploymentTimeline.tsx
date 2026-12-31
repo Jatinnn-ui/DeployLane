@@ -19,11 +19,11 @@ export function DeploymentTimeline({ steps }: { steps: DeploymentStep[] }) {
   }
 
   return (
-    <ol className="space-y-0">
+    <ol className="release-steps">
       {steps.map((step, index) => {
         const isLast = index === steps.length - 1;
         return (
-          <li key={step.step} className="relative flex gap-3 pb-4 last:pb-0">
+          <li data-status={step.status} key={step.step} className="relative flex gap-3 pb-4 last:pb-0">
             {!isLast ? (
               <span
                 className={cn(
@@ -48,13 +48,13 @@ export function DeploymentTimeline({ steps }: { steps: DeploymentStep[] }) {
                   {step.label}
                 </p>
                 {step.durationMs !== null && step.durationMs !== undefined && step.status !== 'PENDING' ? (
-                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-content-muted">
+                  <span className="shrink-0 text-[12px] tabular-nums text-content-muted">
                     {formatDuration(step.durationMs)}
                   </span>
                 ) : null}
               </div>
 
-              {step.detail ? (
+              {step.detail && step.detail.trim() !== step.label ? (
                 <p
                   className={cn(
                     'mt-0.5 break-words text-[12px]',

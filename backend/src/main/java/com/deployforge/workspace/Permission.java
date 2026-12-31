@@ -10,6 +10,8 @@ public enum Permission {
     DEPLOY,
     CANCEL_DEPLOYMENT,
     ROLLBACK,
+    /** Approve or reject a deployment that is held awaiting approval. Admin-grade, like rollback. */
+    APPROVE_DEPLOYMENT,
 
     MANAGE_PROJECT,
     DELETE_PROJECT,

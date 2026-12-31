@@ -1,0 +1,749 @@
+@font-face {
+  font-family: LoginInter;
+  src: url(/landing/lane/inter.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+.dl-login {
+  --accent: #c0fa28;
+  --paper: #090b0c;
+  --muted: #c5c7c8;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100dvh;
+  grid-template-rows: minmax(0, 1fr);
+  padding: 1vw;
+  background: var(--paper);
+  color: var(--dl-content-primary);
+  font:
+    500 16px/1.4 LoginInter,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+[data-theme='light'] .dl-login {
+  --accent: #397609;
+  --paper: #f8f8f1;
+  --muted: #444940;
+}
+.dl-login button,
+.dl-login summary {
+  cursor: pointer;
+}
+.dl-login :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.login-poster {
+  isolation: isolate;
+  z-index: 1;
+  background: #b9f51c;
+  color: #090b06;
+  border-radius: 2vw;
+  display: grid;
+  position: relative;
+  padding: 2vw 2.6vw;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 1vw;
+  overflow: hidden;
+  min-height: 0;
+  transition: background 0.42s;
+  touch-action: pan-y;
+}
+.login-glyphs {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.login-glyphs::before, .login-glyphs::after {
+  content: "";
+  position: absolute;
+  inset: -12px 0;
+  background: linear-gradient(125deg, #67bc48, #c0fa28 45%, #3be5ce);
+  mask: url(/landing/lane/glyphs.svg) repeat;
+  opacity: .65;
+}
+[data-theme='light'] .login-glyphs::before, [data-theme='light'] .login-glyphs::after,
+.poster-glyph::before, .poster-glyph::after {
+  background: linear-gradient(125deg, #286410, #184e05, #004f46);
+}
+.login-glyphs::after {
+  mask-position: 96px 72px;
+  opacity: .18;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-glyphs::before { animation: glyph-pulse 4s ease-in-out infinite alternate; }
+  .login-glyphs::after { animation: glyph-pulse 4s ease-in-out infinite alternate-reverse; }
+}
+@keyframes glyph-pulse { from { opacity: .15; } to { opacity: .7; } }
+.poster-glyph {
+  inset: 0;
+  /* The artwork has an opaque lime background. Layer the field over it. */
+  z-index: 2;
+  pointer-events: none;
+  opacity: .48;
+  mix-blend-mode: multiply;
+  mask-image:
+    radial-gradient(ellipse 46% 40% at 50% 43%, transparent 49%, #0002 64%, black 96%),
+    linear-gradient(#0006, black 12% 84%, #0007),
+    linear-gradient(90deg, #0008, black 9% 91%, #0008);
+  mask-composite: intersect;
+}
+.login-poster > :is(a, p, .poster-controls) {
+  z-index: 3;
+}
+.login-poster[data-slide='1'] {
+  background: #80ce06;
+}
+.login-poster[data-slide='2'] {
+  background: #d6fa68;
+}
+.login-poster :focus-visible {
+  outline-color: black;
+}
+.login-poster > a {
+  width: min(20vw, 310px);
+  filter: brightness(0);
+}
+.login-poster img {
+  width: 100%;
+}
+.poster-stage {
+  position: relative;
+  container-type: size;
+}
+.poster-stage::before,
+.poster-stage::after {
+  content: '+';
+  position: absolute;
+  top: 0;
+  font: 200 2vw/1 LoginInter;
+  text-shadow: 0 calc(100cqh - 2vw) currentColor;
+  opacity: 0.68;
+  z-index: 1;
+}
+.poster-stage::after {
+  right: 0;
+}
+.poster-object {
+  position: absolute;
+  inset: 0 -10%;
+  margin: auto;
+  width: min(120%, 150cqh);
+  aspect-ratio: 1.5;
+  background: url(/login-art.webp) center top/100% 300%;
+  mask-image:
+    linear-gradient(transparent, #000 6% 93%, transparent),
+    linear-gradient(90deg, transparent, #000 10% 90%, transparent);
+  mask-composite: intersect;
+  scale: 1.11;
+  animation: poster-in .55s ease-out, poster-float 5s ease-in-out infinite;
+}
+[data-slide='1'] .poster-object {
+  background-position: center;
+}
+[data-slide='2'] .poster-object {
+  background-position: center bottom;
+}
+@keyframes poster-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes poster-float {
+  50% { translate: 0 -1.3cqh; }
+}
+@keyframes cursor-blink {
+  50% { opacity: .22; }
+}
+.cursor-line { animation: cursor-blink 1.6s ease-in-out infinite; }
+.login-poster p,
+.access h1 {
+  font-weight: 880;
+  letter-spacing: -0.055em;
+  line-height: 1.01;
+  font-size: min(4.45vw, 7.4vh, 82px);
+}
+.poster-controls,
+.access header,
+.access footer,
+.access a,
+.prompt-line,
+.provider {
+  display: flex;
+  align-items: center;
+}
+.poster-controls button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 44px;
+}
+.poster-controls .pager {
+  width: 3.8vw;
+}
+.poster-controls .pager { position: relative; }
+.pager[aria-current='true']::after {
+  content: '';
+  position: absolute;
+  width: 85%;
+  height: 6px;
+  border-radius: 6px;
+  background: currentColor;
+  transform-origin: left;
+  animation: slide-progress 7s linear both;
+}
+@keyframes slide-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.pager:before {
+  content: '';
+  width: 85%;
+  height: 6px;
+  border-radius: 6px;
+  background: currentColor;
+  opacity: 0.23;
+}
+.pager:not([aria-current='true']):hover:before {
+  opacity: 1;
+}
+
+.poster-controls .step {
+  border-radius: 50%;
+  border: 1.6px solid;
+  margin-left: 10px;
+}
+.pager + .step {
+  margin-left: auto;
+}
+.step:hover {
+  color: white;
+  background: black;
+}
+.access {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1vw 2vw 2vw 4vw;
+}
+.access-glyph {
+  /* Continue beneath the poster's rounded corner and fade along the gutter. */
+  inset: -1vw -1vw -1vw -25vw;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+  z-index: -1;
+  /* Frame the form with two diagonal fields, leaving the copy quiet. */
+  opacity: .57;
+  mask-image:
+    linear-gradient(90deg, transparent, black 20%),
+    radial-gradient(ellipse 36vw 32% at 37% 0%, black, transparent),
+    radial-gradient(ellipse 36vw 32% at 37% 100%, black, transparent),
+    radial-gradient(ellipse 28.5vw 43% at 100% 94%, black, transparent),
+    linear-gradient(90deg, transparent, #0006 33%, transparent 42%);
+  mask-composite: intersect, add, add, add;
+}
+[data-theme='light'] .access-glyph {
+  opacity: .64;
+  mix-blend-mode: multiply;
+}
+.dl-login {
+  overflow: clip;
+}
+.access header {
+  justify-content: flex-end;
+  gap: 2vw;
+}
+.access a {
+  gap: 8px;
+  font-weight: 650;
+}
+.access a:hover,
+.access summary:hover,
+.prompt-line {
+  color: var(--accent);
+}
+.access-body {
+  margin: auto;
+  width: min(95%, 610px);
+  padding: 40px 0;
+}
+.prompt-line {
+  gap: 1.8vw;
+  margin-bottom: 1.5vw;
+}
+.prompt-line svg {
+  width: clamp(32px, 3.3vw, 52px);
+  height: auto;
+  stroke-width: 3;
+}
+.prompt-line:after {
+  content: '';
+  background: currentColor;
+  color: var(--muted);
+  height: 1px;
+  opacity: 0.55;
+  flex: 1;
+}
+.access h1 {
+  font-weight: 810;
+  font-size: clamp(32px, 4.4vw, 72px);
+}
+.access-body > p {
+  color: var(--muted);
+  font-size: clamp(16px, 1.45vw, 22px);
+  margin-top: 8px;
+}
+.providers {
+  display: grid;
+  gap: clamp(12px, 1.2vw, 20px);
+  margin: clamp(26px, 4.5vh, 48px) 0 25px;
+}
+.provider {
+  gap: 1.6vw;
+  padding: 0 6%;
+  width: 100%;
+  height: clamp(56px, 5.6vw, 86px);
+  border: 1.5px solid color-mix(in srgb, currentColor 42%, transparent);
+  border-radius: 99px;
+  background: var(--dl-surface);
+  font-size: clamp(16px, 1.85vw, 28px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.provider svg {
+  width: 1.55em;
+  height: 1.55em;
+}
+.provider svg:last-child {
+  margin-left: auto;
+  width: 1.25em;
+  transition: transform 0.25s;
+}
+.provider:hover svg:last-child {
+  transform: translateX(4px);
+}
+.provider.github {
+  border: 0;
+}
+.access details {
+  font-size: clamp(14px, 1.18vw, 18px);
+  color: var(--muted);
+}
+.access summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  list-style: none;
+  margin-bottom: 8px;
+}
+.access details[open] summary svg:last-child { transform: rotate(180deg); }
+.access summary:hover { color: var(--accent); }
+.access .auth-warning, .access [role='alert'] {
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--dl-danger-foreground) 7%, var(--paper));
+  border-inline-start: 2px solid var(--dl-danger-foreground);
+  border-radius: 5px;
+}
+.auth-warning svg { display: inline; vertical-align: -.2em; color: var(--dl-danger-foreground); }
+.access [role='alert'] {
+  color: var(--dl-danger-foreground);
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.access footer {
+  justify-content: space-between;
+  padding-top: clamp(10px, 1.8vh, 18px);
+  border-top: 1px solid var(--dl-border-strong);
+  font-size: clamp(13px, 1.15vw, 17px);
+}
+.access footer > a:only-child { margin-left: auto; }
+.access footer svg {
+  width: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl-login *, .pager[aria-current="true"]::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.provider:disabled {
+  cursor: not-allowed;
+}
+.providers [role='status'] {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Keep the login viewport independent of the scrolling landing page. */
+html:has(.dl-login),
+body:has(.dl-login) {
+  overflow: hidden;
+}
+.access {
+  min-width: 0;
+}
+.access-body {
+  padding-block: clamp(6px, 10dvh - 45px, 40px);
+}
+@media (min-width: 801px) {
+  .access {
+    padding-block: min(1vw, 1.5dvh);
+  }
+  .provider {
+    height: clamp(44px, min(5.6vw, 10dvh), 86px);
+    font-size: clamp(16px, min(1.85vw, 3.5dvh), 28px);
+  }
+  .access h1 {
+    font-size: clamp(32px, min(4.4vw, 8dvh), 72px);
+  }
+  .providers {
+    margin-block: min(4dvh, 40px) min(3dvh, 25px);
+  }
+}
+@media (max-height: 680px), (max-height: 800px) and (min-width: 801px) {
+  .access:has(details[open]) .prompt-line,
+  .access:has([role="alert"]) .prompt-line {
+    display: none;
+  }
+  .access:has(details[open]) .access-body {
+    padding-block: 4px;
+  }
+  .access footer {
+    padding-top: 8px;
+  }
+}
+@media (max-height: 600px), (max-width: 800px) and (max-height: 720px) {
+  .prompt-line {
+    display: none;
+  }
+  .providers {
+    margin: 12px 0;
+    gap: 9px;
+  }
+  .provider {
+    height: 46px;
+  }
+  .access-body {
+    padding-block: 6px;
+  }
+  .access footer {
+    padding-top: 6px;
+  }
+  .access details,
+  .access-body > p {
+    font-size: 14px;
+  }
+  .access h1 {
+    font-size: 32px;
+  }
+  .access {
+    padding-block: 0;
+  }
+  .dl-login {
+    gap: 6px;
+    padding: 8px;
+  }
+}
+@media (max-height: 515px),
+  (max-width: 800px) and (max-height: 640px) and (orientation: landscape),
+  (max-width: 800px) and (max-height: 610px) {
+  .login-poster {
+    display: none;
+  }
+  .dl-login {
+    display: flex;
+    justify-content: center;
+    flex-direction: row;
+  }
+  .access {
+    max-width: 550px;
+    padding-inline: 12px;
+  }
+  .access header {
+    justify-content: space-between;
+  }
+}
+@media (max-height: 430px) {
+  .access:has(details[open]) > footer {
+    display: none;
+  }
+  .access:has(details[open]) .access-body > p:not([role]) {
+    display: none;
+  }
+}
+@media (max-height: 390px) {
+  .access footer,
+  .access-body > p:not([role]) {
+    display: none;
+  }
+  .access h1 {
+    font-size: 26px;
+  }
+  .access:has(details[open]) h1 {
+    display: none;
+  }
+}
+
+.login-mobile-bar {
+  display: none;
+}
+@media (max-width: 800px) {
+  .dl-login {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: max(14px, env(safe-area-inset-top)) 5.5vw
+      max(14px, env(safe-area-inset-bottom));
+    gap: 0;
+  }
+  .dl-login > * {
+    width: min(100%, 470px);
+  }
+  .login-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .login-mobile-bar img {
+    width: clamp(145px, 46vw, 198px);
+  }
+  .login-mobile-bar button {
+    border-color: var(--dl-border-strong);
+    color: inherit;
+  }
+  .login-mobile-bar button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .login-mobile-bar img:last-child,
+  [data-theme='light'] .login-mobile-bar img:first-child,
+  .access header,
+  .prompt-line,
+  .provider svg:last-child {
+    display: none;
+  }
+  [data-theme='light'] .login-mobile-bar img:last-child {
+    display: block;
+  }
+
+  .key-stage {
+    container-type: size;
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 43dvh;
+    isolation: isolate;
+  }
+  .key-art {
+    position: absolute;
+    inset: 0 -6%;
+    margin: auto;
+    aspect-ratio: 5/4;
+    width: min(112cqw, 125cqh);
+    background: url(/deploy-key-dark-clean-800.webp) center/cover;
+    mask-image:
+      linear-gradient(transparent, #000 12% 88%, transparent),
+      linear-gradient(90deg, transparent, #000 6% 95%, transparent);
+    mask-composite: intersect;
+  }
+  [data-theme='light'] .key-art {
+    background-image: url(/deploy-key-light-clean-800.webp);
+  }
+  /* Follow the bevel of the center key in the shared 600 x 480 artwork. */
+  .key-cap {
+    position: absolute;
+    inset: 0;
+    background: inherit;
+    clip-path: polygon(
+      34.8% 37%,
+      39.6% 27%,
+      55.4% 20.5%,
+      57.7% 22%,
+      64.6% 39%,
+      67.5% 54.8%,
+      45% 63.8%
+    );
+    transform-origin: 50% 64%;
+    transition: transform 0.18s ease-out;
+  }
+  .key-cap:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        115deg,
+        transparent 41%,
+        #ffffff70,
+        transparent 59%
+      )
+      100% 50%/210% 100%;
+    animation: key-reflection 5.5s ease-in-out infinite;
+  }
+  .dl-login:has(.provider:enabled:active) .key-cap {
+    transform: scaleY(0.89);
+    transition-duration: 65ms;
+  }
+  .access {
+    flex: 0 0 auto;
+    max-width: 470px;
+    padding: 0;
+    text-align: center;
+    margin-block: auto 0;
+  }
+  .access [role='alert'] {
+    max-height: 3em;
+    overflow: auto;
+  }
+  .access-body {
+    padding: 0;
+    width: 100%;
+  }
+  .access h1 {
+    font-size: clamp(32px, 10.2vw, 48px);
+    letter-spacing: -0.045em;
+  }
+  .access-body > p {
+    font-size: clamp(14px, 4vw, 18px);
+    margin-top: 10px;
+  }
+  .providers {
+    margin: clamp(16px, 4dvh, 38px) 0 12px;
+    gap: 12px;
+  }
+  .provider {
+    justify-content: center;
+    gap: 12px;
+    height: clamp(48px, 6.75dvh, 60px);
+    font-size: clamp(16px, 4.65vw, 20px);
+  }
+  .provider:not(.github) {
+    border-color: var(--outline-color, #ffffff75);
+    background: var(--dl-surface-alt);
+  }
+  [data-theme='light'] .provider:not(.github) {
+    --outline-color: #171a1644;
+    background: white;
+  }
+  .provider:enabled:active {
+    transform: scale(0.985);
+  }
+  .providers [role='status'] {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .access details {
+    color: var(--muted);
+    font-size: clamp(13px, 3.5vw, 16px);
+  }
+  .access summary {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin: 0;
+    text-decoration: none;
+  }
+
+  .access footer {
+    margin-top: clamp(12px, 5dvh, 56px);
+    padding: 8px 0 0;
+    font-size: 14px;
+  }
+  .access footer a {
+    min-height: 44px;
+  }
+  .access:has(details[open]) footer,
+  .access:has([role='alert']) footer {
+    margin-top: 10px;
+  }
+}
+@keyframes key-reflection {
+  0%,
+  60% {
+    background-position: 100% 50%;
+  }
+  92%,
+  100% {
+    background-position: 0% 50%;
+  }
+}
+@media (max-width: 800px) and (max-height: 700px) {
+  .dl-login {
+    padding-block: 6px;
+  }
+  .access footer {
+    margin-top: 8px;
+    padding: 0;
+  }
+  .providers {
+    margin: 14px 0 4px;
+    gap: 8px;
+  }
+  .access-body > p {
+    margin-top: 5px;
+  }
+  .access h1 {
+    font-size: 32px;
+  }
+}
+@media (max-width: 800px) and (max-height: 500px) {
+  .key-stage,
+  .access-body > p:not([role]) {
+    display: none;
+  }
+  .access {
+    margin-block: auto;
+  }
+  .access h1 {
+    font-size: 26px;
+  }
+  .provider {
+    height: 44px;
+  }
+  .access footer {
+    margin: 0;
+  }
+  .providers {
+    margin: 6px 0;
+  }
+  .access:has(details[open]) h1 {
+    display: none;
+  }
+  .dl-login:has(details[open]) .login-mobile-bar {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .key-cap:after {
+    animation: none;
+  }
+  .dl-login:has(.provider:enabled:active) .key-cap {
+    transform: none;
+  }
+}
+.login-key-glyph {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  width: 100vw;
+  height: 100%;
+  transform: translateX(-50%);
+  display: block;
+  opacity: 0.86;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, black 18% 76%, transparent 98%);
+}
+[data-theme='light'] .login-key-glyph {
+  opacity: 1;
+  mask-image: linear-gradient(transparent, black 14% 80%, transparent 98%);
+}
+.key-stage .key-art {
+  z-index: 1;
+}

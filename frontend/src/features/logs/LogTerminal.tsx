@@ -5,11 +5,12 @@ import {
   Pause,
   Play,
   Search,
+  Terminal,
   Trash2,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/form';
 import { Tooltip } from '@/components/ui/overlay';
@@ -56,6 +57,7 @@ export function LogTerminal({
   onDownload,
   emptyMessage = 'Waiting for output...',
   className,
+  backdrop,
   maxRenderedLines = 3000,
 }: {
   entries: LogEntry[];
@@ -64,6 +66,7 @@ export function LogTerminal({
   onDownload?: () => Promise<string> | string;
   emptyMessage?: string;
   className?: string;
+  backdrop?: ReactNode;
   maxRenderedLines?: number;
 }) {
   const toast = useToast();
@@ -77,6 +80,9 @@ export function LogTerminal({
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
     const minIndex = minLevel === 'ALL' ? 0 : LEVELS.indexOf(minLevel);
+    if (!needle && minLevel === 'ALL' && sourceFilter === 'ALL') {
+      return entries.length > maxRenderedLines ? entries.slice(-maxRenderedLines) : entries;
+    }
     const result = entries.filter((entry) => {
       if (sourceFilter !== 'ALL' && entry.source !== sourceFilter) return false;
       if (LEVELS.indexOf(entry.level) < minIndex) return false;
@@ -99,7 +105,7 @@ export function LogTerminal({
     if (following) {
       scrollToBottom();
     }
-  }, [filtered.length, following, scrollToBottom]);
+  }, [filtered, following, scrollToBottom]);
 
   // Leaving the bottom pauses following; returning to it resumes.
   const handleScroll = () => {
@@ -133,9 +139,11 @@ export function LogTerminal({
   const errorCount = entries.filter((entry) => entry.level === 'ERROR').length;
 
   return (
-    <div className={cn('overflow-hidden rounded-xl border border-border-subtle bg-canvas', className)}>
+    <div className={cn('log-panel overflow-hidden rounded-xl border border-border-subtle bg-canvas', className)}>
       <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-surface px-3 py-2">
         <div className="flex items-center gap-2">
+          <Terminal size={17} aria-hidden="true" />
+          <h2>Logs</h2>
           <SocketIndicator state={socketState} />
           <span className="text-[11px] tabular-nums text-content-muted">
             {entries.length} lines
@@ -145,7 +153,7 @@ export function LogTerminal({
           </span>
         </div>
 
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="log-controls flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search
               className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-content-muted"
@@ -249,10 +257,11 @@ export function LogTerminal({
       </div>
 
       <div className="relative">
+        {backdrop}
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="h-[28rem] overflow-auto px-3 py-2 font-mono text-[12px] leading-[1.65]"
+          className="log-output h-[28rem] overflow-auto px-3 py-2 font-mono text-[12px] leading-[1.65]"
           role="log"
           aria-live="polite"
           aria-label="Deployment logs"
@@ -266,26 +275,11 @@ export function LogTerminal({
             <table className="w-full border-collapse">
               <tbody>
                 {filtered.map((entry) => (
-                  <tr
+                  <LogRow
                     key={`${entry.sequence}-${entry.timestamp}`}
-                    className={cn(
-                      'align-baseline',
-                      entry.level === 'ERROR' && 'bg-danger-soft/40',
-                      entry.level === 'WARN' && 'bg-warning-soft/20',
-                    )}
-                  >
-                    {showTimestamps ? (
-                      <td className="w-20 select-none whitespace-nowrap pr-3 text-content-muted">
-                        {clockTime(entry.timestamp)}
-                      </td>
-                    ) : null}
-                    <td className="w-24 select-none whitespace-nowrap pr-3">
-                      <span className={SOURCE_STYLES[entry.source]}>{entry.source}</span>
-                    </td>
-                    <td className={cn('whitespace-pre-wrap break-all', LEVEL_STYLES[entry.level])}>
-                      {entry.message}
-                    </td>
-                  </tr>
+                    entry={entry}
+                    showTimestamps={showTimestamps}
+                  />
                 ))}
               </tbody>
             </table>
@@ -316,6 +310,31 @@ export function LogTerminal({
   );
 }
 
+// Streaming batches retain existing entries. Only new rows need timestamp formatting.
+const LogRow = memo(function LogRow({ entry, showTimestamps }: { entry: LogEntry; showTimestamps: boolean }) {
+  return (
+    <tr
+      className={cn(
+        'align-baseline',
+        entry.level === 'ERROR' && 'bg-danger-soft/40',
+        entry.level === 'WARN' && 'bg-warning-soft/20',
+      )}
+    >
+      {showTimestamps ? (
+        <td className="w-20 select-none whitespace-nowrap pr-3 text-content-muted">
+          {clockTime(entry.timestamp)}
+        </td>
+      ) : null}
+      <td className="w-24 select-none whitespace-nowrap pr-3">
+        <span className={SOURCE_STYLES[entry.source]}>{entry.source}</span>
+      </td>
+      <td className={cn('whitespace-pre-wrap break-all', LEVEL_STYLES[entry.level])}>
+        {entry.message}
+      </td>
+    </tr>
+  );
+});
+
 function SocketIndicator({ state }: { state?: SocketState }) {
   if (!state) return null;
   const tone =
@@ -328,7 +347,7 @@ function SocketIndicator({ state }: { state?: SocketState }) {
         : state === 'error'
           ? 'Stream unavailable'
           : 'Disconnected';
-  return <Badge tone={tone}>{label}</Badge>;
+  return <span className="log-connection" data-tone={tone}>{label}</span>;
 }
 
 function formatLine(entry: LogEntry): string {

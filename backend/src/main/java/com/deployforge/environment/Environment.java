@@ -38,6 +38,10 @@ public class Environment extends AuditedEntity {
     @Column(name = "auto_deploy_enabled", nullable = false)
     private boolean autoDeployEnabled;
 
+    /** When true, a deployment to this environment is held for human approval before it runs. */
+    @Column(name = "requires_approval", nullable = false)
+    private boolean requiresApproval;
+
     protected Environment() {}
 
     public Environment(UUID projectId, String name, EnvironmentType type, String branch, boolean autoDeployEnabled) {
@@ -82,5 +86,13 @@ public class Environment extends AuditedEntity {
 
     public void setAutoDeployEnabled(boolean autoDeployEnabled) {
         this.autoDeployEnabled = autoDeployEnabled;
+    }
+
+    public boolean isRequiresApproval() {
+        return requiresApproval;
+    }
+
+    public void setRequiresApproval(boolean requiresApproval) {
+        this.requiresApproval = requiresApproval;
     }
 }

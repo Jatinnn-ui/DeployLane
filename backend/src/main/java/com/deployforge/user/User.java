@@ -24,11 +24,18 @@ public class User extends AuditedEntity {
     @Column(name = "avatar_url", length = 1024)
     private String avatarUrl;
 
-    @Column(name = "github_user_id", nullable = false, unique = true)
+    @Column(name = "github_user_id", unique = true)
     private Long githubUserId;
 
-    @Column(name = "github_username", nullable = false)
+    @Column(name = "github_username")
     private String githubUsername;
+
+    @Column(name = "referral_code", length = 16, unique = true)
+    private String referralCode;
+
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "plan", nullable = false, length = 32)
+    private com.deployforge.subscription.Plan plan = com.deployforge.subscription.Plan.FREE;
 
     protected User() {}
 
@@ -40,9 +47,50 @@ public class User extends AuditedEntity {
         this.avatarUrl = avatarUrl;
     }
 
-    /** Display name, falling back to the GitHub handle when the profile has no name set. */
+    /**
+     * Creates a user that has no GitHub identity yet - for example one who signed in with Google.
+     * Such a user can still connect GitHub later and deploy from repositories.
+     */
+    public static User withoutGithub(String name, String email, String avatarUrl) {
+        return new User(null, null, name, email, avatarUrl);
+    }
+
+    /**
+     * Display name, falling back to the GitHub handle and then the email local part when the profile
+     * has no name set. Never returns null so UI and tokens always have something to show.
+     */
     public String displayName() {
-        return name == null || name.isBlank() ? githubUsername : name;
+        if (name != null && !name.isBlank()) {
+            return name;
+        }
+        if (githubUsername != null && !githubUsername.isBlank()) {
+            return githubUsername;
+        }
+        if (email != null && !email.isBlank()) {
+            int at = email.indexOf('@');
+            return at > 0 ? email.substring(0, at) : email;
+        }
+        return "user";
+    }
+
+    public void setGithubUserId(Long githubUserId) {
+        this.githubUserId = githubUserId;
+    }
+
+    public String getReferralCode() {
+        return referralCode;
+    }
+
+    public void setReferralCode(String referralCode) {
+        this.referralCode = referralCode;
+    }
+
+    public com.deployforge.subscription.Plan getPlan() {
+        return plan == null ? com.deployforge.subscription.Plan.FREE : plan;
+    }
+
+    public void setPlan(com.deployforge.subscription.Plan plan) {
+        this.plan = plan;
     }
 
     public String getName() {

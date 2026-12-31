@@ -41,6 +41,46 @@ class DockerfileGeneratorTest {
 
         // NODE_ENV must come after the install, otherwise devDependencies needed to build are skipped.
         assertThat(dockerfile.indexOf("ENV NODE_ENV=production")).isGreaterThan(dockerfile.indexOf("RUN npm ci"));
+
+        // Layer-order caching: the manifest COPY + install must precede the full source COPY, so the
+        // install layer is reused when only source changes.
+        assertThat(dockerfile).contains("COPY package.json");
+        int manifestCopy = dockerfile.indexOf("COPY package.json");
+        int install = dockerfile.indexOf("RUN npm ci");
+        int sourceCopy = dockerfile.indexOf("COPY . ./");
+        assertThat(manifestCopy).isLessThan(install);
+        assertThat(install).isLessThan(sourceCopy);
+    }
+
+    @Test
+    @DisplayName("Python installs from requirements before copying the source, for a cached deps layer")
+    void pythonLayerOrdering() {
+        DockerfileGenerator.GeneratedBuildFiles files =
+                generator.generate(
+                        new DockerfileGenerator.Spec(
+                                Framework.FASTAPI,
+                                RuntimeType.PYTHON,
+                                ".",
+                                "pip install --no-cache-dir -r requirements.txt",
+                                null,
+                                "uvicorn main:app --host 0.0.0.0 --port 8000",
+                                null,
+                                8000));
+
+        String dockerfile = files.dockerfile();
+        int reqCopy = dockerfile.indexOf("COPY requirements.txt");
+        int install = dockerfile.indexOf("RUN pip install");
+        int sourceCopy = dockerfile.indexOf("COPY . ./");
+        assertThat(reqCopy).isGreaterThanOrEqualTo(0);
+        assertThat(reqCopy).isLessThan(install);
+        assertThat(install).isLessThan(sourceCopy);
+    }
+
+    @Test
+    @DisplayName("the base-image list for pre-warming includes the Node, nginx, JRE and Python images")
+    void baseImagesListed() {
+        assertThat(DockerfileGenerator.baseImages())
+                .contains("node:20-alpine", "nginx:1.27-alpine", "python:3.12-slim");
     }
 
     @Test

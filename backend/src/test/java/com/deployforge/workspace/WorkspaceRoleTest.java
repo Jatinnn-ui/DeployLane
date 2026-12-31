@@ -20,7 +20,7 @@ class WorkspaceRoleTest {
     }
 
     @Test
-    @DisplayName("ADMIN manages projects and configuration but not the workspace itself")
+    @DisplayName("ADMIN manages projects, configuration and members but not the workspace itself")
     void adminPermissions() {
         assertThat(WorkspaceRole.ADMIN.can(Permission.MANAGE_PROJECT)).isTrue();
         assertThat(WorkspaceRole.ADMIN.can(Permission.MANAGE_ENVIRONMENT)).isTrue();
@@ -28,10 +28,11 @@ class WorkspaceRoleTest {
         assertThat(WorkspaceRole.ADMIN.can(Permission.DEPLOY)).isTrue();
         assertThat(WorkspaceRole.ADMIN.can(Permission.ROLLBACK)).isTrue();
         assertThat(WorkspaceRole.ADMIN.can(Permission.DELETE_PROJECT)).isTrue();
+        // Admins can invite and manage teammates so an owner is not a bottleneck for growing the team.
+        assertThat(WorkspaceRole.ADMIN.can(Permission.MANAGE_MEMBERS)).isTrue();
 
         assertThat(WorkspaceRole.ADMIN.can(Permission.MANAGE_WORKSPACE)).isFalse();
         assertThat(WorkspaceRole.ADMIN.can(Permission.DELETE_WORKSPACE)).isFalse();
-        assertThat(WorkspaceRole.ADMIN.can(Permission.MANAGE_MEMBERS)).isFalse();
     }
 
     @Test

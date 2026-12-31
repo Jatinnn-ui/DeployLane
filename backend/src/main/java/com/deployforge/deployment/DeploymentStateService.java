@@ -132,6 +132,7 @@ public class DeploymentStateService {
                     case CANCELLED -> "Deployment cancelled.";
                     case STOPPED -> "Deployment stopped.";
                     case QUEUED -> "Deployment queued.";
+                    case PENDING_APPROVAL -> "Awaiting approval.";
                 });
     }
 

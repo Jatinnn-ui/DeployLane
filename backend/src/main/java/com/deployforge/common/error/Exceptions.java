@@ -76,6 +76,20 @@ public final class Exceptions {
         }
     }
 
+    /** 402 - the account does not have enough credits for this action. */
+    public static class InsufficientCreditsException extends ApiException {
+        public InsufficientCreditsException(String message) {
+            super(ErrorCode.INSUFFICIENT_CREDITS, HttpStatus.PAYMENT_REQUIRED, message);
+        }
+    }
+
+    /** 409 - the plan's limit (e.g. max projects) has been reached. */
+    public static class PlanLimitReachedException extends ApiException {
+        public PlanLimitReachedException(String message) {
+            super(ErrorCode.PLAN_LIMIT_REACHED, HttpStatus.CONFLICT, message);
+        }
+    }
+
     /**
      * 502 - a dependency we do not control failed (GitHub, Docker engine, AI provider). Always wrap
      * the original cause; never swallow it.

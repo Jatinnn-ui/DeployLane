@@ -82,6 +82,30 @@ export function useRedeploy() {
   });
 }
 
+export function useApproveDeployment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (deploymentId: string) =>
+      apiClient.post<Deployment>(`/api/v1/deployments/${deploymentId}/approve`),
+    onSuccess: (deployment) => {
+      queryClient.setQueryData(queryKeys.deployment(deployment.id), deployment);
+      queryClient.invalidateQueries({ queryKey: ['deployments'] });
+    },
+  });
+}
+
+export function useRejectDeployment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (deploymentId: string) =>
+      apiClient.post<Deployment>(`/api/v1/deployments/${deploymentId}/reject`),
+    onSuccess: (deployment) => {
+      queryClient.setQueryData(queryKeys.deployment(deployment.id), deployment);
+      queryClient.invalidateQueries({ queryKey: ['deployments'] });
+    },
+  });
+}
+
 export function useRollback() {
   const queryClient = useQueryClient();
   return useMutation({

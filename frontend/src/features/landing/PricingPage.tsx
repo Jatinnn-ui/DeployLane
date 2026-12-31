@@ -1,13 +1,10 @@
 import { useEffect } from 'react';
 import {
   ArrowRight,
-  Building2,
   Check,
-  Rocket,
-  Sparkles,
-  type LucideIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { usePlans } from '@/api/platform';
 import { Button } from '@/components/ui/button';
 import { LandingFooter } from './components/LandingFooter';
 import { LandingNav } from './components/LandingNav';
@@ -24,7 +21,7 @@ import { Wordmark } from './components/Wordmark';
 interface Plan {
   id: string;
   name: string;
-  icon: LucideIcon;
+  art: string;
   tagline: string;
   /** Shown large. During beta everything is Free. */
   price: string;
@@ -33,21 +30,22 @@ interface Plan {
   cta: string;
   href: string;
   featured?: boolean;
+  comingSoon?: boolean;
   features: string[];
 }
 
 const PLANS: Plan[] = [
   {
-    id: 'hobby',
-    name: 'Hobby',
-    icon: Sparkles,
+    id: 'free',
+    name: 'Free',
+    art: 'build',
     tagline: 'For side projects, prototypes and learning.',
     price: 'Free',
     note: 'Free forever',
     cta: 'Start building',
     href: '/login',
     features: [
-      '3 projects',
+      '4 projects',
       'Deploy from GitHub',
       'Automatic Docker builds',
       'Live build logs',
@@ -58,13 +56,14 @@ const PLANS: Plan[] = [
   {
     id: 'pro',
     name: 'Pro',
-    icon: Rocket,
+    art: 'deploy',
     tagline: 'For developers shipping real products.',
-    price: 'Free',
-    note: 'Free during beta',
-    cta: 'Get early access',
+    price: 'Soon',
+    note: 'Coming soon',
+    cta: 'Coming soon',
     href: '/login',
     featured: true,
+    comingSoon: true,
     features: [
       'Unlimited projects',
       'Auto-deploy on git push',
@@ -78,12 +77,13 @@ const PLANS: Plan[] = [
   {
     id: 'team',
     name: 'Team',
-    icon: Building2,
+    art: 'live',
     tagline: 'For teams that ship together.',
-    price: 'Free',
-    note: 'Free during beta',
+    price: 'Soon',
+    note: 'Coming soon',
     cta: 'Talk to us',
-    href: 'mailto:hello@deploylane.online',
+    href: 'mailto:contact.deploylane@gmail.com',
+    comingSoon: true,
     features: [
       'Everything in Pro',
       'Team workspaces & roles',
@@ -96,7 +96,7 @@ const PLANS: Plan[] = [
 ];
 
 const COMPARISON: Array<{ feature: string; hobby: boolean | string; pro: boolean | string; team: boolean | string }> = [
-  { feature: 'Projects', hobby: '3', pro: 'Unlimited', team: 'Unlimited' },
+  { feature: 'Projects', hobby: '4', pro: 'Unlimited', team: 'Unlimited' },
   { feature: 'Deploy from GitHub', hobby: true, pro: true, team: true },
   { feature: 'Docker builds & live logs', hobby: true, pro: true, team: true },
   { feature: 'Auto-deploy on push', hobby: false, pro: true, team: true },
@@ -140,6 +140,8 @@ function Cell({ value }: { value: boolean | string }) {
 }
 
 export function PricingPage() {
+  const { data: livePlans } = usePlans();
+
   useEffect(() => {
     const previous = document.title;
     document.title = 'Pricing — DeployLane';
@@ -148,8 +150,16 @@ export function PricingPage() {
     };
   }, []);
 
+  // Keep the free tier's project count in sync with the backend limit so marketing never lies.
+  const freeMax = livePlans?.find((p) => p.id === 'FREE')?.maxProjects;
+  const plans = PLANS.map((plan) =>
+    plan.id === 'free' && freeMax
+      ? { ...plan, features: plan.features.map((f) => (/\bprojects?\b/i.test(f) ? `${freeMax} projects` : f)) }
+      : plan,
+  );
+
   return (
-    <div className="landing-root min-h-screen">
+    <div className="landing-root plans-page min-h-screen">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-on-accent"
@@ -172,18 +182,13 @@ export function PricingPage() {
             }}
           />
           <div className="landing-container relative pt-14 text-center sm:pt-20">
-            <div className="mb-6 flex justify-center">
-              <Wordmark textClass="text-[20px]" />
-            </div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-border bg-accent-soft px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
+
               Free while in beta
             </span>
 
             <h1 className="mx-auto mt-6 max-w-[15em] text-[32px] font-bold leading-[1.08] tracking-[-0.03em] text-content-primary sm:text-[46px]">
-              Deploy for free.
-              <br />
-              <span className="text-accent">Pay nothing today.</span>
+              Pricing that <span className="text-accent">grows</span> with you.
             </h1>
             <p className="mx-auto mt-5 max-w-[34em] text-[14px] leading-[1.65] text-content-secondary sm:text-[15px]">
               Every DeployLane plan is free during the beta. Real deployments — clone, build,
@@ -195,20 +200,23 @@ export function PricingPage() {
         {/* ══════════════ PLAN CARDS ══════════════ */}
         <section className="landing-container relative mt-12">
           <div className="grid items-stretch gap-5 md:grid-cols-3">
-            {PLANS.map((plan) => {
-              const Icon = plan.icon;
+            {plans.map((plan) => {
+
               const isExternal = plan.href.startsWith('mailto:');
               const CtaInner = (
                 <Button
                   variant={plan.featured ? 'primary' : 'secondary'}
                   size="md"
-                  className="group h-11 w-full justify-center gap-2 rounded-[9px] text-[13.5px] font-semibold"
+                  disabled={plan.comingSoon}
+                  className="group h-11 w-full justify-center gap-2 rounded-full text-[13.5px] font-semibold"
                 >
                   {plan.cta}
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
+                  {!plan.comingSoon ? (
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  ) : null}
                 </Button>
               );
 
@@ -229,21 +237,12 @@ export function PricingPage() {
                         style={{ background: 'radial-gradient(circle, rgba(168,240,0,0.16), transparent 70%)' }}
                       />
                       <span className="absolute right-4 top-4 rounded-full bg-accent px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-on-accent">
-                        Most popular
+                        {plan.comingSoon ? 'Coming soon' : 'Most popular'}
                       </span>
                     </>
                   )}
 
-                  <span
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl border ${
-                      plan.featured
-                        ? 'border-accent bg-accent/15 text-accent'
-                        : 'border-accent-border bg-accent-soft text-accent'
-                    }`}
-                  >
-                    <Icon className="h-4.5 w-4.5" strokeWidth={2} aria-hidden="true" />
-                  </span>
-
+                  <img src={`/landing/lane/${plan.art}-480.webp`} alt="" className="size-16 object-contain" />
                   <h2 className="mt-4 text-[17px] font-bold tracking-tight text-content-primary">
                     {plan.name}
                   </h2>
@@ -261,7 +260,9 @@ export function PricingPage() {
                   </p>
 
                   <div className="mt-6">
-                    {isExternal ? (
+                    {plan.comingSoon ? (
+                      CtaInner
+                    ) : isExternal ? (
                       <a href={plan.href}>{CtaInner}</a>
                     ) : (
                       <Link to={plan.href}>{CtaInner}</Link>
@@ -369,7 +370,7 @@ export function PricingPage() {
               <Button
                 variant="primary"
                 size="lg"
-                className="group h-12 gap-2.5 rounded-[9px] px-7 text-[15px] font-semibold"
+                className="group h-12 gap-2.5 rounded-full px-7 text-[15px] font-semibold"
               >
                 Start Deploying — free
                 <ArrowRight

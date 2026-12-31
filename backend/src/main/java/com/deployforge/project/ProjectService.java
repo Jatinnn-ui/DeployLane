@@ -293,6 +293,7 @@ public class ProjectService {
                 environment.getType(),
                 environment.getBranch(),
                 environment.isAutoDeployEnabled(),
+                environment.isRequiresApproval(),
                 variableService.count(environment.getId()),
                 environment.getCreatedAt());
     }

@@ -1,32 +1,37 @@
 import {
   ArrowLeft,
+  Server,
+  Settings2,
   Ban,
-  Container,
+  Clock3,
   ExternalLink,
   GitBranch,
   GitCommitHorizontal,
   RefreshCw,
-  RotateCcw,
-  Settings2,
+  ShieldCheck,
   User,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   downloadDeploymentLogs,
+  useApproveDeployment,
   useCancelDeployment,
   useDeployment,
   useRedeploy,
+  useRejectDeployment,
   useRollback,
   useRollbackCandidates,
 } from '@/api/deployments';
-import { Badge } from '@/components/ui/badge';
+import { MetalButton } from '@/components/ui/MetalButton';
+import './deployment-detail.css';
+import { ReleaseFlow } from './ReleaseFlow';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, MetaItem } from '@/components/ui/card';
 import { ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/overlay';
 import { useToast } from '@/components/ui/toast';
-import { DeploymentStatusBadge, isDeploymentInProgress } from '@/components/DeploymentStatusBadge';
+import { statusPresentation, isDeploymentInProgress } from '@/components/DeploymentStatusBadge';
 import { AnalysisCard } from '@/features/deployments/AnalysisCard';
 import { DeploymentTimeline } from '@/features/deployments/DeploymentTimeline';
 import { LogTerminal } from '@/features/logs/LogTerminal';
@@ -69,12 +74,13 @@ export function DeploymentDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="release-page">
       <Header deployment={deployment} onChanged={() => void refetch()} />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="release-grid">
         <div className="min-w-0 space-y-6">
           <LogTerminal
+            backdrop={<ReleaseFlow />}
             entries={stream.logs}
             socketState={stream.socketState}
             onClear={stream.clear}
@@ -88,7 +94,7 @@ export function DeploymentDetailPage() {
 
           {deployment.failure?.message ? (
             <Card>
-              <CardHeader title="Failure" description={humanizeEnum(deployment.failure.stage)} />
+              <CardHeader icon={<Ban aria-hidden="true" />} title="Failure" description={humanizeEnum(deployment.failure.stage)} />
               <CardBody>
                 <p className="break-words font-mono text-[12px] leading-relaxed text-danger-foreground">
                   {deployment.failure.message}
@@ -103,84 +109,85 @@ export function DeploymentDetailPage() {
           ) : null}
         </div>
 
-        <aside className="space-y-6">
+        <aside>
           <Card>
-            <CardHeader title="Timeline" />
+            <CardHeader icon={<Clock3 aria-hidden="true" />} title="Deployment timeline" actions={deployment.steps.length ? (
+              <span className="release-count" aria-label="Successful steps">
+                {deployment.steps.filter(step => step.status === 'SUCCEEDED').length} / {deployment.steps.length}
+              </span>
+            ) : null} />
             <CardBody>
               <DeploymentTimeline steps={deployment.steps} />
             </CardBody>
           </Card>
-
-          <Card>
-            <CardHeader title="Commit" icon={<GitCommitHorizontal className="h-4 w-4" />} />
-            <CardBody>
-              <dl className="space-y-3">
-                <MetaItem label="Branch" value={deployment.branch} mono />
-                <MetaItem
-                  label="Commit"
-                  value={
-                    deployment.commit.url ? (
-                      <a
-                        href={deployment.commit.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-accent hover:underline"
-                      >
-                        {deployment.commit.shortSha ?? '-'}
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>
-                    ) : (
-                      (deployment.commit.shortSha ?? '-')
-                    )
-                  }
-                  mono
-                />
-                <MetaItem label="Message" value={deployment.commit.message ?? '-'} />
-                <MetaItem label="Author" value={deployment.commit.author ?? '-'} />
-              </dl>
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader title="Configuration" icon={<Settings2 className="h-4 w-4" />} />
-            <CardBody>
-              <dl className="space-y-3">
-                <MetaItem label="Framework" value={deployment.build.frameworkLabel ?? '-'} />
-                <MetaItem label="Install" value={deployment.build.installCommand ?? '-'} mono />
-                <MetaItem label="Build" value={deployment.build.buildCommand ?? '-'} mono />
-                <MetaItem label="Start" value={deployment.build.startCommand ?? '(static)'} mono />
-                <MetaItem label="Root directory" value={deployment.build.rootDirectory ?? '.'} mono />
-                <MetaItem label="Dockerfile" value={deployment.build.dockerfilePath ?? 'generated'} mono />
-              </dl>
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader title="Runtime" icon={<Container className="h-4 w-4" />} />
-            <CardBody>
-              <dl className="space-y-3">
-                <MetaItem label="Image" value={deployment.container.imageTag ?? '-'} mono />
-                <MetaItem label="Container" value={deployment.container.containerId ?? '-'} mono />
-                <MetaItem
-                  label="Ports"
-                  value={
-                    deployment.container.hostPort
-                      ? `${deployment.container.hostPort} → ${deployment.container.containerPort}`
-                      : '-'
-                  }
-                  mono
-                />
-                <MetaItem label="Environment" value={deployment.environmentName ?? '-'} />
-                <MetaItem
-                  label="Duration"
-                  value={formatDuration(deployment.timing.durationMs)}
-                  mono
-                />
-                <MetaItem label="Created" value={absoluteTime(deployment.createdAt)} />
-              </dl>
-            </CardBody>
-          </Card>
         </aside>
+      </div>
+      <div className="release-metadata">
+        <Card>
+          <CardHeader icon={<GitCommitHorizontal aria-hidden="true" />} title="Commit" />
+          <CardBody>
+            <dl className="space-y-3">
+              <MetaItem label="Branch" value={deployment.branch} mono />
+              <MetaItem
+                label="Commit"
+                value={
+                  deployment.commit.url ? (
+                    <a
+                      href={deployment.commit.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-accent hover:underline"
+                    >
+                      {deployment.commit.shortSha ?? '-'}
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    (deployment.commit.shortSha ?? '-')
+                  )
+                }
+                mono
+              />
+              <MetaItem label="Message" value={deployment.commit.message ?? '-'} />
+              <MetaItem label="Author" value={deployment.commit.author ?? '-'} />
+            </dl>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader icon={<Settings2 aria-hidden="true" />} title="Configuration" />
+          <CardBody>
+            <dl className="space-y-3">
+              <MetaItem label="Framework" value={deployment.build.frameworkLabel ?? '-'} />
+              <MetaItem label="Install" value={deployment.build.installCommand ?? '-'} mono />
+              <MetaItem label="Build" value={deployment.build.buildCommand ?? '-'} mono />
+              <MetaItem label="Start" value={deployment.build.startCommand ?? '(static)'} mono />
+              <MetaItem label="Root directory" value={deployment.build.rootDirectory ?? '.'} mono />
+              <MetaItem label="Dockerfile" value={deployment.build.dockerfilePath ?? 'generated'} mono />
+            </dl>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader icon={<Server aria-hidden="true" />} title="Runtime" />
+          <CardBody>
+            <dl className="space-y-3">
+              <MetaItem label="Image" value={deployment.container.imageTag ?? '-'} mono />
+              <MetaItem label="Container" value={deployment.container.containerId ?? '-'} mono />
+              <MetaItem
+                label="Ports"
+                value={
+                  deployment.container.hostPort
+                    ? `${deployment.container.hostPort} → ${deployment.container.containerPort}`
+                    : '-'
+                }
+                mono
+              />
+              <MetaItem label="Environment" value={deployment.environmentName ?? '-'} />
+              <MetaItem label="Duration" value={formatDuration(deployment.timing.durationMs)} mono />
+              <MetaItem label="Created" value={absoluteTime(deployment.createdAt)} />
+            </dl>
+          </CardBody>
+        </Card>
       </div>
     </div>
   );
@@ -192,9 +199,12 @@ function Header({ deployment, onChanged }: { deployment: Deployment; onChanged: 
   const cancel = useCancelDeployment();
   const redeploy = useRedeploy();
   const rollback = useRollback();
+  const approve = useApproveDeployment();
+  const reject = useRejectDeployment();
   const { data: candidates } = useRollbackCandidates(deployment.id);
 
-  const inProgress = isDeploymentInProgress(deployment.status);
+  const { inProgress, label, tone } = statusPresentation(deployment.status);
+  const awaitingApproval = deployment.status === 'PENDING_APPROVAL';
 
   return (
     <div className="space-y-4">
@@ -206,15 +216,15 @@ function Header({ deployment, onChanged }: { deployment: Deployment; onChanged: 
         {deployment.projectName ?? 'Project'} deployments
       </Link>
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="release-head">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl font-semibold tracking-tight text-content-primary">
-              Deployment #{deployment.deploymentNumber}
+            <h1 className="page-title">
+              Deployment <span>#{deployment.deploymentNumber}</span>
             </h1>
-            <DeploymentStatusBadge status={deployment.status} />
-            {deployment.promoted ? <Badge tone="success">live</Badge> : null}
-            <Badge>{humanizeEnum(deployment.triggerType)}</Badge>
+            <span className="release-state" data-tone={inProgress ? "working" : tone}>{label}</span>
+            {deployment.promoted && <span className="text-accent text-sm">Live</span>}
+            <span className="release-trigger">{humanizeEnum(deployment.triggerType)}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-content-secondary">
@@ -234,14 +244,56 @@ function Header({ deployment, onChanged }: { deployment: Deployment; onChanged: 
                 {deployment.createdBy.name}
               </span>
             ) : null}
-            <span>{relativeTime(deployment.createdAt)}</span>
-            {deployment.timing.durationMs ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Clock3 size={14} />
+              {relativeTime(deployment.createdAt)}
+            </span>
+            {deployment.environmentName && <span>{deployment.environmentName}</span>}
+            {deployment.timing.durationMs != null ? (
               <span className="tabular-nums">{formatDuration(deployment.timing.durationMs)}</span>
             ) : null}
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="release-actions">
+          {awaitingApproval ? (
+            <>
+              <MetalButton
+                size="sm"
+                loading={approve.isPending}
+                onClick={() =>
+                  approve.mutate(deployment.id, {
+                    onSuccess: () => {
+                      toast.success('Deployment approved', 'It is now queued to run.');
+                      onChanged();
+                    },
+                    onError: (error) => toast.error('Could not approve', error),
+                  })
+                }
+              >
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Approve
+              </MetalButton>
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={reject.isPending}
+                onClick={() =>
+                  reject.mutate(deployment.id, {
+                    onSuccess: () => {
+                      toast.info('Deployment rejected', 'It was cancelled and credits refunded.');
+                      onChanged();
+                    },
+                    onError: (error) => toast.error('Could not reject', error),
+                  })
+                }
+              >
+                <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                Reject
+              </Button>
+            </>
+          ) : null}
+
           {deployment.url ? (
             <Button
               variant="secondary"
@@ -249,7 +301,7 @@ function Header({ deployment, onChanged }: { deployment: Deployment; onChanged: 
               onClick={() => window.open(deployment.url ?? '', '_blank', 'noopener')}
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              Open application
+              Open app
             </Button>
           ) : null}
 
@@ -257,6 +309,7 @@ function Header({ deployment, onChanged }: { deployment: Deployment; onChanged: 
             <Button
               variant="secondary"
               size="sm"
+              className="release-cancel"
               loading={cancel.isPending}
               onClick={() =>
                 cancel.mutate(deployment.id, {
@@ -268,12 +321,10 @@ function Header({ deployment, onChanged }: { deployment: Deployment; onChanged: 
                 })
               }
             >
-              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
               Cancel
             </Button>
           ) : (
-            <Button
-              variant="secondary"
+            <MetalButton
               size="sm"
               loading={redeploy.isPending}
               onClick={() =>
@@ -288,13 +339,12 @@ function Header({ deployment, onChanged }: { deployment: Deployment; onChanged: 
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               Redeploy
-            </Button>
+            </MetalButton>
           )}
 
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="secondary" size="sm" disabled={!candidates || candidates.length === 0}>
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Rollback
               </Button>
             </DialogTrigger>

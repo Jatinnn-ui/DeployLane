@@ -46,6 +46,7 @@ public class AuthController {
     private final AuthCookieFactory cookieFactory;
     private final RefreshTokenService refreshTokenService;
     private final WebSocketTicketService ticketService;
+    private final OAuthLinkTicketService linkTicketService;
     private final DeployForgeProperties properties;
 
     public AuthController(
@@ -53,21 +54,25 @@ public class AuthController {
             AuthCookieFactory cookieFactory,
             RefreshTokenService refreshTokenService,
             WebSocketTicketService ticketService,
+            OAuthLinkTicketService linkTicketService,
             DeployForgeProperties properties) {
         this.authService = authService;
         this.cookieFactory = cookieFactory;
         this.refreshTokenService = refreshTokenService;
         this.ticketService = ticketService;
+        this.linkTicketService = linkTicketService;
         this.properties = properties;
     }
 
     @GetMapping("/config")
     @SecurityRequirements
-    @Operation(summary = "Whether GitHub OAuth is configured on this server")
+    @Operation(summary = "Which OAuth providers are configured on this server")
     public AuthConfigResponse config() {
         return new AuthConfigResponse(
                 authService.oauthEnabled(),
-                properties.publicBackendUrl() + "/api/v1/auth/github/authorize");
+                properties.publicBackendUrl() + "/api/v1/auth/github/authorize",
+                authService.googleOauthEnabled(),
+                properties.publicBackendUrl() + "/api/v1/auth/google/authorize");
     }
 
     @GetMapping("/github/authorize")
@@ -78,13 +83,50 @@ public class AuthController {
                     "Issues a single use state value, stores it in Redis and in an HttpOnly cookie, "
                             + "then redirects the browser to GitHub.")
     public ResponseEntity<Void> authorize(
-            @RequestParam(name = "returnTo", required = false) String returnTo) {
-        String state = authService.beginLogin(returnTo);
+            @RequestParam(name = "returnTo", required = false) String returnTo,
+            @RequestParam(name = "ref", required = false) String ref) {
+        String state = authService.beginLogin(returnTo, ref);
         URI authorizeUri = authServiceAuthorizeUri(state);
         return ResponseEntity.status(HttpStatus.FOUND)
                 .header(HttpHeaders.SET_COOKIE, cookieFactory.oauthStateCookie(state).toString())
                 .location(authorizeUri)
                 .build();
+    }
+
+    @PostMapping("/github/link-ticket")
+    @Operation(
+            summary = "Mint a single-use ticket to start connecting GitHub",
+            description =
+                    "The connect-GitHub flow begins with a browser redirect, which cannot carry a bearer "
+                            + "token. The SPA exchanges its token for this 60-second ticket and passes only the "
+                            + "ticket to /github/link.")
+    public AuthService.LinkTicketResponse githubLinkTicket(
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        OAuthLinkTicketService.Ticket ticket = linkTicketService.issue(user.userId());
+        return new AuthService.LinkTicketResponse(ticket.ticket(), ticket.expiresInSeconds());
+    }
+
+    @GetMapping("/github/link")
+    @SecurityRequirements
+    @Operation(
+            summary = "Start connecting GitHub to the current account",
+            description =
+                    "Resolves the single-use link ticket to a user, then redirects to GitHub in link mode. "
+                            + "On callback the GitHub identity is attached to that user instead of creating a new one.")
+    public void githubLink(
+            @RequestParam(name = "ticket", required = false) String ticket,
+            @RequestParam(name = "returnTo", required = false) String returnTo,
+            HttpServletResponse response)
+            throws java.io.IOException {
+        var userId = linkTicketService.consume(ticket);
+        if (userId.isEmpty()) {
+            response.sendRedirect(frontendError("Connecting GitHub expired. Try again from your account."));
+            return;
+        }
+        String state = authService.beginGithubLink(returnTo, userId.get());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookieFactory.oauthStateCookie(state).toString());
+        response.setStatus(HttpStatus.FOUND.value());
+        response.setHeader(HttpHeaders.LOCATION, authService.authorizeUri(state).toString());
     }
 
     @GetMapping("/github/callback")
@@ -114,16 +156,78 @@ public class AuthController {
 
         try {
             AuthService.LoginResult result = authService.completeLogin(code, state, stateCookie);
+            finishLogin(result, response);
+        } catch (com.deployforge.common.error.ApiException e) {
+            log.warn("oauth_callback_failed code={} message={}", e.getCode(), e.getMessage());
+            response.sendRedirect(frontendError(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/google/authorize")
+    @SecurityRequirements
+    @Operation(
+            summary = "Start the Google OAuth flow",
+            description =
+                    "Issues a single use state value, stores it in Redis and in an HttpOnly cookie, "
+                            + "then redirects the browser to Google.")
+    public ResponseEntity<Void> googleAuthorize(
+            @RequestParam(name = "returnTo", required = false) String returnTo,
+            @RequestParam(name = "ref", required = false) String ref) {
+        String state = authService.beginGoogleLogin(returnTo, ref);
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .header(HttpHeaders.SET_COOKIE, cookieFactory.oauthStateCookie(state).toString())
+                .location(authService.googleAuthorizeUri(state))
+                .build();
+    }
+
+    @GetMapping("/google/callback")
+    @SecurityRequirements
+    @Operation(
+            summary = "Google OAuth callback",
+            description =
+                    "Validates state, exchanges the code, provisions the user and redirects back to the "
+                            + "frontend with an HttpOnly refresh cookie set.")
+    public void googleCallback(
+            @RequestParam(name = "code", required = false) String code,
+            @RequestParam(name = "state", required = false) String state,
+            @RequestParam(name = "error", required = false) String error,
+            @CookieValue(name = AuthCookieFactory.OAUTH_STATE_COOKIE, required = false) String stateCookie,
+            HttpServletResponse response)
+            throws java.io.IOException {
+
+        response.addHeader(HttpHeaders.SET_COOKIE, cookieFactory.clearedOauthStateCookie().toString());
+
+        if (error != null) {
+            log.info("google_oauth_denied error={}", error);
+            response.sendRedirect(frontendError(error));
+            return;
+        }
+
+        try {
+            AuthService.LoginResult result = authService.completeGoogleLogin(code, state, stateCookie);
+            finishLogin(result, response);
+        } catch (com.deployforge.common.error.ApiException e) {
+            log.warn("google_oauth_callback_failed code={} message={}", e.getCode(), e.getMessage());
+            response.sendRedirect(frontendError(e.getMessage()));
+        }
+    }
+
+    /**
+     * Sets the refresh cookie and bounces the browser back into the SPA after any provider login.
+     *
+     * <p>A link flow (connecting GitHub to an already-authenticated account) returns no refresh token
+     * because the existing session continues untouched; in that case no cookie is set.
+     */
+    private void finishLogin(AuthService.LoginResult result, HttpServletResponse response)
+            throws java.io.IOException {
+        if (result.refreshToken() != null) {
             response.addHeader(
                     HttpHeaders.SET_COOKIE,
                     cookieFactory
                             .refreshCookie(result.refreshToken(), refreshTokenService.ttl())
                             .toString());
-            response.sendRedirect(properties.frontendUrl() + result.returnPath());
-        } catch (com.deployforge.common.error.ApiException e) {
-            log.warn("oauth_callback_failed code={} message={}", e.getCode(), e.getMessage());
-            response.sendRedirect(frontendError(e.getMessage()));
         }
+        response.sendRedirect(properties.frontendUrl() + result.returnPath());
     }
 
     @PostMapping("/refresh")

@@ -43,10 +43,12 @@ public enum WorkspaceRole {
         ADMIN_PERMISSIONS.addAll(
                 EnumSet.of(
                         Permission.ROLLBACK,
+                        Permission.APPROVE_DEPLOYMENT,
                         Permission.MANAGE_PROJECT,
                         Permission.DELETE_PROJECT,
                         Permission.MANAGE_ENVIRONMENT,
-                        Permission.MANAGE_VARIABLES));
+                        Permission.MANAGE_VARIABLES,
+                        Permission.MANAGE_MEMBERS));
     }
 
     public boolean can(Permission permission) {

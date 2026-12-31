@@ -42,9 +42,10 @@ export function MonitoringPage() {
   const { project } = useOutletContext<{ project: Project }>();
   const [windowMinutes, setWindowMinutes] = useState(60);
   const chart = useChartTheme();
-  const { data: health, isLoading: healthLoading, refetch: refetchHealth } = useProjectHealth(project.id);
+  const { data: health, isFetching: checkingHealth, isLoading: healthLoading, refetch: refetchHealth } = useProjectHealth(project.id);
   const {
     data: metrics,
+    isFetching: checkingMetrics,
     isLoading: metricsLoading,
     refetch: refetchMetrics,
   } = useDeploymentMetrics(health?.deploymentId ?? undefined, windowMinutes);
@@ -87,7 +88,7 @@ export function MonitoringPage() {
             value={String(windowMinutes)}
             onChange={(event) => setWindowMinutes(Number(event.target.value))}
             aria-label="Time window"
-            className="h-8 w-40 text-[12px]"
+            className="h-10 w-40 text-sm"
           >
             {WINDOWS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -97,6 +98,9 @@ export function MonitoringPage() {
           </Select>
           <Button
             variant="secondary"
+            className="refresh-action"
+            disabled={checkingHealth || checkingMetrics}
+            aria-busy={checkingHealth || checkingMetrics}
             size="sm"
             onClick={() => {
               void refetchHealth();
@@ -109,7 +113,7 @@ export function MonitoringPage() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="monitor-stats">
         <MetricCard
           icon={Cpu}
           label="CPU"
@@ -146,6 +150,7 @@ export function MonitoringPage() {
 
       <Card>
         <CardHeader
+          icon={<Activity aria-hidden="true" />}
           title="Resource usage"
           description={`Sampled every 30 seconds · ${chartData.length} samples in this window`}
         />
@@ -226,21 +231,21 @@ export function MonitoringPage() {
       </Card>
 
       <Card>
-        <CardHeader title="Live deployment" />
+        <CardHeader title="Live deployment" icon={<HardDrive aria-hidden="true" />} />
         <CardBody>
           <dl className="grid gap-4 sm:grid-cols-3">
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-content-muted">Deployment</dt>
+              <dt className="meta-label">Deployment</dt>
               <dd className="mt-1 text-[13px] tabular-nums text-content-primary">
                 #{health?.deploymentNumber ?? '-'}
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-content-muted">Environment</dt>
+              <dt className="meta-label">Environment</dt>
               <dd className="mt-1 text-[13px] text-content-primary">{health?.environmentName ?? '-'}</dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-content-muted">URL</dt>
+              <dt className="meta-label">URL</dt>
               <dd className="mt-1 truncate font-mono text-[12px] text-accent">
                 {health?.url ? (
                   <a href={health.url} target="_blank" rel="noreferrer" className="hover:underline">

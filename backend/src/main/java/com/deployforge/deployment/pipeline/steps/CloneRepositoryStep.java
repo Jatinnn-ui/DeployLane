@@ -36,16 +36,19 @@ public class CloneRepositoryStep implements PipelineStep {
     private final DeploymentLogService logService;
     private final DeploymentStateService stateService;
     private final DeployForgeProperties properties;
+    private final com.deployforge.project.upload.ArchiveStorageService archiveStorageService;
 
     public CloneRepositoryStep(
             GitCloneService cloneService,
             DeploymentLogService logService,
             DeploymentStateService stateService,
-            DeployForgeProperties properties) {
+            DeployForgeProperties properties,
+            com.deployforge.project.upload.ArchiveStorageService archiveStorageService) {
         this.cloneService = cloneService;
         this.logService = logService;
         this.stateService = stateService;
         this.properties = properties;
+        this.archiveStorageService = archiveStorageService;
     }
 
     @Override
@@ -84,6 +87,12 @@ public class CloneRepositoryStep implements PipelineStep {
 
         context.setWorkDirectory(workDirectory);
         context.setSourceDirectory(sourceDirectory);
+
+        // Uploaded projects have no repository to clone - unpack the stored archive instead.
+        if (context.isUpload()) {
+            extractUpload(context, sourceDirectory);
+            return;
+        }
 
         logService.append(
                 context.getDeploymentId(),
@@ -154,5 +163,31 @@ public class CloneRepositoryStep implements PipelineStep {
             // The token has served its only purpose; do not carry it through the rest of the pipeline.
             context.clearGithubToken();
         }
+    }
+
+    /** Unpacks the user's uploaded archive into the build source directory. */
+    private void extractUpload(DeploymentContext context, java.nio.file.Path sourceDirectory) {
+        logService.append(
+                context.getDeploymentId(),
+                com.deployforge.log.LogLevel.INFO,
+                LogSource.SYSTEM,
+                "Unpacking uploaded files for " + context.getProjectName());
+
+        if (context.getUploadArchivePath() == null) {
+            throw new StepFailedException(
+                    "No uploaded source was found for this deployment.",
+                    "Re-upload your project files and deploy again.");
+        }
+        try {
+            archiveStorageService.extractInto(context.getUploadArchivePath(), sourceDirectory);
+        } catch (com.deployforge.common.error.ApiException e) {
+            throw new StepFailedException(e.getMessage(), "Re-upload a valid .zip of your project.");
+        }
+
+        logService.append(
+                context.getDeploymentId(),
+                com.deployforge.log.LogLevel.INFO,
+                LogSource.SYSTEM,
+                "Uploaded files unpacked");
     }
 }

@@ -1,29 +1,40 @@
+import { useState, useEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Activity,
   Bell,
-  Boxes,
-  ChevronDown,
-  LayoutDashboard,
+  Gift,
+  Layers,
   LogOut,
   Menu,
-  Rocket,
-  Settings,
-  User as UserIcon,
-  Users,
+  Moon,
+  PanelLeft,
+  Search,
+  Sun,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
+  ActivityIcon,
+  DeploymentsIcon,
+  DocumentationIcon,
+  MembersIcon,
+  OverviewIcon,
+  ProjectsIcon,
+  SettingsIcon,
+} from '@/components/icons/WorkspaceIcons';
+import {
+  useCredits,
   useMarkNotificationsRead,
   useNotifications,
   usePlatformHealth,
   useUnreadNotificationCount,
-  useWorkspaces,
 } from '@/api/platform';
-import { Badge } from '@/components/ui/badge';
+import { useProjects } from '@/api/projects';
+import { useWorkspaceScope } from '@/features/workspace/useWorkspaceScope';
+import { ProjectArt } from '@/features/dashboard/ProjectArt';
 import { Button } from '@/components/ui/button';
 import {
+  Dialog,
+  DialogContent,
   Dropdown,
   DropdownContent,
   DropdownItem,
@@ -32,206 +43,335 @@ import {
   DropdownTrigger,
 } from '@/components/ui/overlay';
 import { EmptyState } from '@/components/ui/feedback';
-import { BrandLogo } from '@/components/BrandLogo';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { useThemeStore } from '@/stores/theme-store';
 import { PlatformStatusBanner } from '@/components/layout/PlatformStatusBanner';
 import { useAuthStore } from '@/stores/auth-store';
-import { cn, relativeTime } from '@/lib/utils';
+import { cn, formatCredits, relativeTime } from '@/lib/utils';
+import './workspace.css';
 
-const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { to: '/projects', label: 'Projects', icon: Boxes },
-  { to: '/deployments', label: 'Deployments', icon: Rocket },
-  { to: '/activity', label: 'Activity', icon: Activity },
-];
+function useScreen(query: string) {
+  const [matches, set] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const media = matchMedia(query);
+    const change = () => set(media.matches);
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, [query]);
+  return matches;
+}
 
-function navLinkClass(isActive: boolean) {
-  return cn(
-    'flex items-center gap-2.5 rounded-md px-3 py-2.5 text-[14px] font-medium transition-colors',
-    isActive
-      ? 'bg-accent-soft text-content-primary'
-      : 'text-content-secondary hover:bg-surface-hover hover:text-content-primary',
+function ProfileAvatar({ src, initials }: { src?: string; initials: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <span className="avatar">{initials}</span>;
+  return (
+    <img
+      className="avatar"
+      src={src}
+      alt=""
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+    />
   );
 }
 
 export function AppShell() {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-
-  return (
-    <div className="min-h-screen bg-canvas text-content-primary">
-      <div className="flex">
-        {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col border-r border-border-subtle bg-surface lg:flex">
-          <SidebarContent />
-        </aside>
-
-        {/* Mobile drawer */}
-        {mobileNavOpen ? (
-          <div className="fixed inset-0 z-40 lg:hidden">
-            <div
-              className="absolute inset-0 bg-ink-deep/30 backdrop-blur-[2px]"
-              onClick={() => setMobileNavOpen(false)}
-              aria-hidden="true"
-            />
-            <aside className="absolute left-0 top-0 flex h-full w-[280px] flex-col border-r border-border-subtle bg-surface shadow-xl">
-              <SidebarContent onNavigate={() => setMobileNavOpen(false)} />
-            </aside>
-          </div>
-        ) : null}
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar onToggleNav={() => setMobileNavOpen((open) => !open)} navOpen={mobileNavOpen} />
-          <PlatformStatusBanner />
-          <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 md:px-12">
-            <div className="workspace-view">
-              <Outlet />
-            </div>
-          </main>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
-  const { data: workspaces } = useWorkspaces();
-  const primaryWorkspace = workspaces?.[0];
-
-  return (
-    <>
-      <div className="flex h-[72px] items-center px-6">
-        <BrandLogo className="h-9 max-w-[165px]" />
-      </div>
-
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
-        <div className="space-y-0.5">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              onClick={onNavigate}
-              className={({ isActive }) => navLinkClass(isActive)}
-            >
-              <item.icon className="h-4 w-4" aria-hidden="true" />
-              {item.label}
-            </NavLink>
-          ))}
-        </div>
-
-        {primaryWorkspace ? (
-          <div>
-            <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-wider text-content-muted">
-              Workspace
-            </p>
-            <div className="space-y-0.5">
-              <NavLink
-                to={`/workspaces/${primaryWorkspace.slug}/members`}
-                onClick={onNavigate}
-                className={({ isActive }) => navLinkClass(isActive)}
-              >
-                <Users className="h-4 w-4" aria-hidden="true" />
-                Members
-                <Badge className="ml-auto">{primaryWorkspace.memberCount}</Badge>
-              </NavLink>
-              <NavLink
-                to={`/workspaces/${primaryWorkspace.slug}/settings`}
-                onClick={onNavigate}
-                className={({ isActive }) => navLinkClass(isActive)}
-              >
-                <Settings className="h-4 w-4" aria-hidden="true" />
-                Settings
-              </NavLink>
-            </div>
-          </div>
-        ) : null}
-      </nav>
-
-      <div className="border-t border-border-subtle p-3">
-        <NavLink
-          to="/account"
-          onClick={onNavigate}
-          className={({ isActive }) => navLinkClass(isActive)}
-        >
-          <UserIcon className="h-4 w-4" aria-hidden="true" />
-          Account
-        </NavLink>
-      </div>
-    </>
-  );
-}
-
-function TopBar({ onToggleNav, navOpen }: { onToggleNav: () => void; navOpen: boolean }) {
-  const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
-  const navigate = useNavigate();
+  const { workspaces, current, scope } = useWorkspaceScope();
+  const { user, logout } = useAuthStore();
+  const { theme, toggleTheme } = useThemeStore();
+  const { data: credits } = useCredits();
   const { data: health } = usePlatformHealth();
-
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login', { replace: true });
+  const { data } = useProjects(current?.id);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const mobile = useScreen('(max-width:56rem)');
+  const tablet = useScreen('(max-width:70rem)');
+  const [collapsed, setCollapsed] = useState<boolean | null>(() =>
+    localStorage.getItem('dl.sidebar') === null ? null : localStorage.getItem('dl.sidebar') === 'rail',
+  );
+  const rail = !mobile && (collapsed ?? tablet);
+  const [drawer, setDrawer] = useState(false);
+  const [search, setSearch] = useState(false);
+  const [term, setTerm] = useState('');
+  const pinKey = 'dl.pins.' + user?.id;
+  const [pins, setPins] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(pinKey) || '[]');
+    } catch {
+      return [];
+    }
+  });
+  function togglePin(id: string) {
+    const next = pins.includes(id) ? pins.filter((item) => item !== id) : [...pins, id];
+    setPins(next);
+    localStorage.setItem(pinKey, JSON.stringify(next));
+  }
+  const pinned = (data?.items ?? []).map((p, i) => ({ p, i })).filter(({ p }) => pins.includes(p.id));
+  const openSearch = () => {
+    setTerm('');
+    setDrawer(false);
+    setSearch(true);
   };
-
+  useEffect(() => {
+    setDrawer(false);
+    setSearch(false);
+  }, [location, mobile]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawer(false);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openSearch();
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
+  useEffect(() => {
+    if (!drawer) return;
+    const old = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.querySelector<HTMLButtonElement>('[data-act=dismissNav]')?.focus();
+    return () => {
+      document.body.style.overflow = old;
+    };
+  }, [drawer]);
+  const links = [
+    { name: 'Overview', to: '/dashboard' + scope, icon: OverviewIcon },
+    { name: 'Projects', to: '/projects' + scope, icon: ProjectsIcon },
+    { name: 'Deployments', to: '/deployments' + scope, icon: DeploymentsIcon },
+    { name: 'Activity', to: '/activity' + scope, icon: ActivityIcon },
+    ...(current
+      ? [
+          { name: 'Members', to: '/workspaces/' + current.slug + '/members', icon: MembersIcon },
+          { name: 'Settings', to: '/workspaces/' + current.slug + '/settings', icon: SettingsIcon },
+        ]
+      : []),
+  ];
+  const nav = links.map(({ name, to, icon: Icon }) => (
+    <NavLink key={name} to={to} title={name} aria-label={name} className="navItem">
+      <Icon className="ic" />
+      <span className="navLabel">{name}</span>
+    </NavLink>
+  ));
+  const results = [
+    ...links,
+    { name: 'Import repository', to: '/projects/import' + scope, icon: ProjectsIcon },
+    { name: 'Account', to: '/account', icon: MembersIcon },
+    ...(data?.items ?? []).map((p) => ({ name: p.name, to: '/projects/' + p.id, icon: ProjectsIcon })),
+  ].filter((x) => x.name.toLowerCase().includes(term.toLowerCase().trim()));
+  const dash = ['/dashboard', '/projects', '/deployments'].includes(location.pathname.replace(/\/$/, ''));
+  const sidebarLabel = mobile ? 'Open sidebar' : rail ? 'Expand sidebar' : 'Collapse sidebar';
+  const avatarUrl = user?.avatarUrl?.trim();
+  const initials = (user?.name || user?.githubUsername || '?')
+    .split(/\s+/)
+    .map((s) => s[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+  const themeLabel = 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' theme';
+  const workspaceMenu = (
+    <Dropdown>
+      <DropdownTrigger className="workspace">
+        <span className="workspaceIcon" data-icon="layers">
+          <Layers className="ic" />
+        </span>
+        <span className="wsname">{current?.name ?? 'Workspace'}</span>
+        <span className="menuCaret" aria-hidden="true" />
+      </DropdownTrigger>
+      <DropdownContent align="start">
+        {workspaces?.map((w) => (
+          <DropdownItem
+            key={w.id}
+            onSelect={() => navigate('/dashboard?workspace=' + encodeURIComponent(w.slug))}
+          >
+            {w.name}
+          </DropdownItem>
+        ))}
+      </DropdownContent>
+    </Dropdown>
+  );
   return (
-    <header className="sticky top-0 z-30 flex h-[59px] items-center gap-3 border-b border-border-subtle bg-surface-glass px-4 backdrop-blur-sm sm:px-6 md:px-12">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="lg:hidden"
-        onClick={onToggleNav}
-        aria-label={navOpen ? 'Close navigation' : 'Open navigation'}
-        aria-expanded={navOpen}
-      >
-        {navOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-      </Button>
-
-      <div className="ml-auto flex items-center gap-2">
-        {health ? (
-          <Badge tone={health.status === 'UP' ? 'success' : 'warning'} className="hidden sm:inline-flex">
-            {health.status === 'UP' ? 'Healthy' : 'Degraded'}
-          </Badge>
-        ) : null}
-
-        <ThemeToggle />
-
-        <NotificationMenu />
-
-        <Dropdown>
-          <DropdownTrigger asChild>
+    <div data-theme={theme} className={cn('dl-workspace', rail && 'rail', drawer && 'drawer')}>
+      <div id="scrim" hidden={!drawer} onClick={() => setDrawer(false)} />
+      <aside id="sidebar" inert={mobile && !drawer} aria-label="Workspace sidebar">
+        <div className="brandRow">
+          <Link className="logo" to={'/dashboard' + scope} aria-label="DeployLane home" />
+          <button
+            className="square"
+            data-act="dismissNav"
+            aria-label="Close sidebar"
+            onClick={() => setDrawer(false)}
+          >
+            <X className="ic" />
+          </button>
+        </div>
+        <div className="sideBody">
+          {mobile && workspaceMenu}
+          <nav id="navigation" aria-label="Main navigation">
+            <div className="navGroup">{nav.slice(0, 4)}</div>
+            <div className="navGroup secondaryGroup">
+              <div className="groupTitle">Workspace</div>
+              <div className="navGroup">{nav.slice(4)}</div>
+              <a
+                className="navItem"
+                title="Documentation"
+                aria-label="Documentation"
+                href="https://github.com/Jatinnn-ui/DeployLane#readme"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <DocumentationIcon className="ic" />
+                <span className="navLabel">Documentation</span>
+              </a>
+            </div>
+          </nav>
+          {!!pinned.length && (
+            <section id="pinned" className="navGroup secondaryGroup">
+              <div className="groupTitle">Pinned</div>
+              {pinned.map(({ p, i }) => (
+                <Link key={p.id} className="navItem" to={'/projects/' + p.id} title={p.name}>
+                  <ProjectArt mark index={i} />
+                  <span className="navLabel cut">{p.name}</span>
+                </Link>
+              ))}
+            </section>
+          )}
+          <Link to="/account#referrals" className="invite" aria-label="Refer a friend" title="Refer a friend">
+            <span className="inviteArt" aria-hidden="true">
+              <span className="inviteMachine" />
+            </span>
+            <span className="giftIcon" data-icon="gift">
+              <Gift className="ic" />
+            </span>
+            <strong>Refer a friend</strong>
+            <span>
+              You both get <b>$2.50</b> in credits when they deploy.
+            </span>
+          </Link>
+        </div>
+        <div className="sideBase">
+          <Dropdown>
+            <DropdownTrigger className="profile" aria-label="Account menu">
+              <ProfileAvatar key={`${user?.id}:${avatarUrl}`} src={avatarUrl} initials={initials} />
+              <span className="profileText">
+                <strong className="cut">{user?.name}</strong>
+                <small className="cut">@{user?.githubUsername}</small>
+              </span>
+              <span className="menuCaret" aria-hidden="true" />
+            </DropdownTrigger>
+            <DropdownContent align="start">
+              <DropdownLabel>{user?.name}</DropdownLabel>
+              <DropdownItem onSelect={() => navigate('/account')}>
+                Account{credits ? ' · ' + formatCredits(credits.balance) : ''}
+              </DropdownItem>
+              <DropdownItem onSelect={() => navigate('/account#referrals')}>Refer a friend</DropdownItem>
+              <DropdownSeparator />
+              <DropdownItem
+                destructive
+                onSelect={async () => {
+                  await logout();
+                  navigate('/login', { replace: true });
+                }}
+              >
+                <LogOut size={15} />
+                Sign out
+              </DropdownItem>
+            </DropdownContent>
+          </Dropdown>
+        </div>
+      </aside>
+      <div id="workspaceFrame" inert={drawer}>
+        <header>
+          <div className="wrap top">
             <button
-              type="button"
-              className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-content-secondary transition-colors hover:bg-surface-hover hover:text-content-primary"
+              className="square"
+              id="sidebarToggle"
+              aria-label={sidebarLabel}
+              aria-expanded={mobile ? drawer : !rail}
+              aria-controls="sidebar"
+              onClick={() => {
+                if (mobile) setDrawer(true);
+                else {
+                  setCollapsed(!rail);
+                  localStorage.setItem('dl.sidebar', rail ? 'full' : 'rail');
+                }
+              }}
             >
-              {user?.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt=""
-                  className="h-6 w-6 rounded-full border border-border-subtle"
-                />
-              ) : (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-content-primary">
-                  {(user?.name ?? '?').charAt(0).toUpperCase()}
+              {mobile ? <Menu className="ic" /> : <PanelLeft className="ic" />}
+            </button>
+            <Link className="logo smallBrand" to={'/dashboard' + scope} aria-label="DeployLane home" />
+            <span className="barSep" />
+            {!mobile && workspaceMenu}
+            <div className="utilities">
+              {health && (
+                <span className="health">
+                  <i style={health.status === 'UP' ? undefined : { background: 'var(--bad)' }} />
+                  {health.status === 'UP' ? 'All systems operational' : 'Degraded service'}
                 </span>
               )}
-              <span className="hidden max-w-32 truncate sm:inline">{user?.name}</span>
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </DropdownTrigger>
-          <DropdownContent>
-            <DropdownLabel>{user?.githubUsername}</DropdownLabel>
-            <DropdownSeparator />
-            <DropdownItem onSelect={() => navigate('/account')}>
-              <UserIcon className="h-3.5 w-3.5" />
-              Account
-            </DropdownItem>
-            <DropdownSeparator />
-            <DropdownItem destructive onSelect={handleLogout}>
-              <LogOut className="h-3.5 w-3.5" />
-              Sign out
-            </DropdownItem>
-          </DropdownContent>
-        </Dropdown>
+              <button className="search" aria-label="Search workspace" onClick={openSearch}>
+                <span data-icon="search">
+                  <Search className="ic" />
+                </span>
+                <span>Search…</span>
+                <kbd>Ctrl K</kbd>
+              </button>
+              <button className="square" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>
+                {theme === 'dark' ? <Sun className="ic" /> : <Moon className="ic" />}
+              </button>
+              <NotificationMenu />
+            </div>
+          </div>
+        </header>
+        <div className="app-page">
+          <PlatformStatusBanner />
+        </div>
+        {dash ? (
+          <main className="wrap" id="main">
+            <Outlet context={{ pins, togglePin }} />
+          </main>
+        ) : (
+          <div className="app-page">
+            <main id="main" className="workspace-view">
+              <Outlet context={{ projects: data?.items, scope }} />
+            </main>
+          </div>
+        )}
       </div>
-    </header>
+      <Dialog open={search} onOpenChange={setSearch}>
+        <DialogContent title="Search workspace" description="Find projects and workspace pages">
+          <input
+            autoFocus
+            type="search"
+            placeholder="Search…"
+            aria-label="Search workspace"
+            className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 text-sm"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && results[0]) {
+                setSearch(false);
+                navigate(results[0].to);
+              }
+            }}
+          />
+          <div className="workspace-results" aria-label="Search results" role="navigation">
+            {results.map(({ name, to, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                onClick={() => setSearch(false)}
+                className="workspace-result"
+              >
+                <Icon size={17} aria-hidden="true" />
+                <span>{name}</span>
+              </Link>
+            ))}
+            {!results.length && <p role="status">No matching projects or pages</p>}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
 
@@ -247,15 +387,10 @@ function NotificationMenu() {
       <DropdownTrigger asChild>
         <button
           type="button"
-          className="relative rounded-md p-2 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content-primary"
+          className={cn('square notify', count > 0 && 'unread')}
           aria-label={count > 0 ? `${count} unread notifications` : 'Notifications'}
         >
-          <Bell className="h-4 w-4" />
-          {count > 0 ? (
-            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-deep px-1 text-[10px] font-semibold text-ink-deep">
-              {count > 9 ? '9+' : count}
-            </span>
-          ) : null}
+          <Bell className="ic" />
         </button>
       </DropdownTrigger>
       <DropdownContent className="w-80 p-0">
@@ -295,9 +430,7 @@ function NotificationMenu() {
                     {notification.message}
                   </p>
                 ) : null}
-                <p className="mt-1 text-[11px] text-content-muted">
-                  {relativeTime(notification.createdAt)}
-                </p>
+                <p className="mt-1 text-[11px] text-content-muted">{relativeTime(notification.createdAt)}</p>
               </button>
             ))
           )}

@@ -33,7 +33,11 @@ COPY --from=builder /build/target/*.jar /app/deployforge.jar
 
 USER deployforge
 
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70.0 -XX:+UseSerialGC -Djava.security.egd=file:/dev/./urandom"
+# UseContainerSupport + MaxRAMPercentage: the JVM sizes itself relative to the
+# cgroup memory limit set by the compose deploy.resources.limits.memory value (768m).
+# ExitOnOutOfMemoryError lets Docker restart the container cleanly on OOM instead
+# of the JVM hanging in a degraded state.
+ENV JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=70.0 -XX:InitialRAMPercentage=40.0 -XX:+ExitOnOutOfMemoryError -XX:+UseSerialGC -Djava.security.egd=file:/dev/./urandom"
 ENV SERVER_PORT=8080
 EXPOSE 8080
 

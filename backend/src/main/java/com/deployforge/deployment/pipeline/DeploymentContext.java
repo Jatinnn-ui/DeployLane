@@ -41,6 +41,10 @@ public class DeploymentContext {
     private final String branch;
     private String githubToken;
 
+    // ---- upload source (file-upload deploy) ---------------------------------
+    private boolean upload;
+    private String uploadArchivePath;
+
     // ---- configuration snapshot --------------------------------------------
     private Framework framework;
     private RuntimeType runtime;
@@ -173,7 +177,11 @@ public class DeploymentContext {
         return repositoryName;
     }
 
+    /** Null-safe source label: the repo for GitHub projects, the project name for uploads. */
     public String repositoryFullName() {
+        if (repositoryOwner == null || repositoryName == null) {
+            return projectName;
+        }
         return repositoryOwner + "/" + repositoryName;
     }
 
@@ -288,6 +296,22 @@ public class DeploymentContext {
 
     public void setSourceDirectory(Path sourceDirectory) {
         this.sourceDirectory = sourceDirectory;
+    }
+
+    public boolean isUpload() {
+        return upload;
+    }
+
+    public void setUpload(boolean upload) {
+        this.upload = upload;
+    }
+
+    public String getUploadArchivePath() {
+        return uploadArchivePath;
+    }
+
+    public void setUploadArchivePath(String uploadArchivePath) {
+        this.uploadArchivePath = uploadArchivePath;
     }
 
     public Path getDockerfile() {

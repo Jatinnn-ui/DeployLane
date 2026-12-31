@@ -596,6 +596,32 @@ public class DockerDeploymentRuntime implements DeploymentRuntime {
     }
 
     @Override
+    public boolean pullImage(String imageRef, java.time.Duration timeout) {
+        if (isBlank(imageRef)) {
+            return false;
+        }
+        try {
+            boolean done =
+                    client()
+                            .pullImageCmd(imageRef)
+                            .exec(new com.github.dockerjava.api.command.PullImageResultCallback())
+                            .awaitCompletion(timeout.toSeconds(), TimeUnit.SECONDS);
+            if (done) {
+                log.info("base_image_pulled ref={}", imageRef);
+            } else {
+                log.warn("base_image_pull_timeout ref={}", imageRef);
+            }
+            return done;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (RuntimeException e) {
+            log.warn("base_image_pull_failed ref={} reason={}", imageRef, rootMessage(e));
+            return false;
+        }
+    }
+
+    @Override
     public List<ManagedContainer> listManagedContainers() {
         try {
             return client().listContainersCmd().withShowAll(true)

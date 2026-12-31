@@ -48,6 +48,7 @@ public class ProjectImportService {
     private final WorkspaceRepository workspaceRepository;
     private final ActivityService activityService;
     private final com.deployforge.auth.DeployAllowlistGuard deployAllowlistGuard;
+    private final com.deployforge.subscription.ProjectQuotaGuard projectQuotaGuard;
 
     public ProjectImportService(
             ProjectService projectService,
@@ -57,7 +58,8 @@ public class ProjectImportService {
             AuthorizationService authorization,
             WorkspaceRepository workspaceRepository,
             ActivityService activityService,
-            com.deployforge.auth.DeployAllowlistGuard deployAllowlistGuard) {
+            com.deployforge.auth.DeployAllowlistGuard deployAllowlistGuard,
+            com.deployforge.subscription.ProjectQuotaGuard projectQuotaGuard) {
         this.projectService = projectService;
         this.projectRepository = projectRepository;
         this.githubService = githubService;
@@ -66,12 +68,14 @@ public class ProjectImportService {
         this.workspaceRepository = workspaceRepository;
         this.activityService = activityService;
         this.deployAllowlistGuard = deployAllowlistGuard;
+        this.projectQuotaGuard = projectQuotaGuard;
     }
 
     public ProjectResponse importProject(UUID userId, ImportProjectRequest request) {
         UUID workspaceId = resolveWorkspace(userId, request.workspaceId());
         authorization.require(workspaceId, userId, Permission.MANAGE_PROJECT);
         deployAllowlistGuard.requireCanDeploy(userId);
+        projectQuotaGuard.requireCanCreateProject(workspaceId);
 
         String owner = Validators.requireGithubName(request.repositoryOwner(), "Repository owner");
         String repo = Validators.requireGithubName(request.repositoryName(), "Repository name");

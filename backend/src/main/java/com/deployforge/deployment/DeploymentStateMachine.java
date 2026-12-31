@@ -30,9 +30,20 @@ public class DeploymentStateMachine {
             new EnumMap<>(DeploymentStatus.class);
 
     static {
-        // QUEUED -> STARTING is the rollback path: a previously built image is reused, so cloning,
-        // detection and building are legitimately skipped. It stays a forward-only move.
-        ALLOWED.put(DeploymentStatus.QUEUED, withAborts(DeploymentStatus.CLONING, DeploymentStatus.STARTING));
+        // Held for human approval before anything runs. Approve moves it to QUEUED (the normal
+        // starting point); reject moves it to CANCELLED. No build states are reachable directly.
+        ALLOWED.put(
+                DeploymentStatus.PENDING_APPROVAL,
+                EnumSet.of(DeploymentStatus.QUEUED, DeploymentStatus.CANCELLED));
+
+        // A freshly created deployment is QUEUED; if its environment requires approval it is moved
+        // straight to PENDING_APPROVAL to be held. QUEUED can also start running or be aborted.
+        ALLOWED.put(
+                DeploymentStatus.QUEUED,
+                withAborts(
+                        DeploymentStatus.CLONING,
+                        DeploymentStatus.STARTING,
+                        DeploymentStatus.PENDING_APPROVAL));
         ALLOWED.put(DeploymentStatus.CLONING, withAborts(DeploymentStatus.DETECTING));
         ALLOWED.put(
                 DeploymentStatus.DETECTING,

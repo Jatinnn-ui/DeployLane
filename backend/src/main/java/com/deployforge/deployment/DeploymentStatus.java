@@ -10,6 +10,7 @@ import java.util.Set;
  * {@code CANCELLED}. Allowed transitions are enforced centrally by {@link DeploymentStateMachine}.
  */
 public enum DeploymentStatus {
+    PENDING_APPROVAL("Awaiting approval"),
     QUEUED("Queued"),
     CLONING("Cloning repository"),
     DETECTING("Detecting framework"),
@@ -26,7 +27,9 @@ public enum DeploymentStatus {
             Set.of(READY, FAILED, CANCELLED, STOPPED);
 
     private static final Set<DeploymentStatus> CANCELLABLE =
-            Set.of(QUEUED, CLONING, DETECTING, BUILDING, IMAGE_BUILDING, STARTING, HEALTH_CHECKING);
+            Set.of(
+                    PENDING_APPROVAL, QUEUED, CLONING, DETECTING, BUILDING, IMAGE_BUILDING, STARTING,
+                    HEALTH_CHECKING);
 
     private final String label;
 
@@ -43,9 +46,12 @@ public enum DeploymentStatus {
         return TERMINAL.contains(this);
     }
 
-    /** The pipeline is (or should be) working on it. */
+    /**
+     * The pipeline is (or should be) working on it. A deployment awaiting approval is deliberately
+     * NOT active: no worker touches it, so it must not be reconciled/failed on restart.
+     */
     public boolean isActive() {
-        return !isTerminal();
+        return !isTerminal() && this != PENDING_APPROVAL;
     }
 
     public boolean isCancellable() {

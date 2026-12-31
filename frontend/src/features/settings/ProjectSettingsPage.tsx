@@ -1,4 +1,5 @@
-import { AlertTriangle, Save, Settings2, Trash2 } from 'lucide-react';
+import './delete-project.css';
+import { AlertTriangle, Terminal, Save, Settings2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useDeleteProject, useUpdateEnvironment, useUpdateProject } from '@/api/projects';
@@ -6,9 +7,10 @@ import { useBranches } from '@/api/github';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { InlineNotice } from '@/components/ui/feedback';
-import { Field, Input, Select } from '@/components/ui/form';
+import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from '@/components/ui/overlay';
 import { useToast } from '@/components/ui/toast';
+import { CustomDomainsSection } from '@/features/projects/components/CustomDomainsSection';
 import type { Project, ProjectStatus } from '@/types/api';
 
 /** Build configuration, lifecycle and deletion. Every field maps to something the pipeline reads. */
@@ -69,14 +71,14 @@ export function ProjectSettingsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="project-settings">
       {!canManage ? (
         <InlineNotice tone="warning">
           Your workspace role allows viewing these settings but not changing them.
         </InlineNotice>
       ) : null}
 
-      <Card>
+      <Card className="general-settings">
         <CardHeader title="General" icon={<Settings2 className="h-4 w-4" />} />
         <CardBody className="grid gap-4 sm:grid-cols-2">
           <Field label="Project name" htmlFor="project-name">
@@ -100,8 +102,10 @@ export function ProjectSettingsPage() {
             </Select>
           </Field>
           <Field label="Description" htmlFor="project-description" className="sm:col-span-2">
-            <Input
+            <Textarea
               id="project-description"
+              rows={3}
+              className="min-h-24 font-sans leading-relaxed"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               disabled={!canManage}
@@ -124,9 +128,10 @@ export function ProjectSettingsPage() {
         </CardBody>
       </Card>
 
-      <Card>
+      <Card className="build-settings">
         <CardHeader
           title="Build & runtime"
+          icon={<Terminal aria-hidden="true" />}
           description="Leave a command empty to use the framework default. Shell control characters are rejected - commit a Dockerfile for advanced builds."
         />
         <CardBody className="grid gap-4 sm:grid-cols-2">
@@ -212,6 +217,8 @@ export function ProjectSettingsPage() {
         </div>
       ) : null}
 
+      <CustomDomainsSection projectId={project.id} />
+
       {canDelete ? (
         <Card className="border-danger-border">
           <CardHeader
@@ -220,7 +227,7 @@ export function ProjectSettingsPage() {
             icon={<AlertTriangle className="h-4 w-4 text-danger" />}
           />
           <CardBody>
-            <Dialog>
+            <Dialog onOpenChange={(open) => { if (!open) setConfirmName(''); }}>
               <DialogTrigger asChild>
                 <Button variant="danger" size="sm">
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -228,8 +235,9 @@ export function ProjectSettingsPage() {
                 </Button>
               </DialogTrigger>
               <DialogContent
+                className="delete-project-dialog"
                 title={`Delete ${project.name}?`}
-                description="Containers are stopped, images and build directories are removed, and all deployment history and logs are deleted. Your GitHub repository is not touched."
+                description="This permanently removes containers, images, build directories, deployment history and logs. Your GitHub repository stays intact."
                 footer={
                   <>
                     <DialogClose asChild>
@@ -240,6 +248,7 @@ export function ProjectSettingsPage() {
                     <Button
                       variant="danger"
                       size="sm"
+                      className="delete-confirm"
                       disabled={confirmName !== project.name}
                       loading={deleteProject.isPending}
                       onClick={() =>
@@ -263,6 +272,8 @@ export function ProjectSettingsPage() {
                 >
                   <Input
                     id="confirm-name"
+                    autoComplete="off"
+                    spellCheck={false}
                     value={confirmName}
                     onChange={(event) => setConfirmName(event.target.value)}
                     autoFocus

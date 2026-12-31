@@ -6,6 +6,16 @@ import com.deployforge.deployment.Deployment;
 import com.deployforge.deployment.DeploymentRepository;
 import com.deployforge.deployment.DeploymentStatus;
 import com.deployforge.deployment.DeploymentTriggerType;
+import com.deployforge.credit.CreditService;
+import com.deployforge.credit.CreditTransactionReason;
+import com.deployforge.workspace.InvitationStatus;
+import com.deployforge.workspace.WorkspaceInvitationRepository;
+import com.deployforge.workspace.WorkspaceInvitationService;
+import com.deployforge.workspace.dto.WorkspaceDtos.CreateInvitationRequest;
+import com.deployforge.workspace.dto.WorkspaceDtos.InvitationResponse;
+import com.deployforge.deployment.DeploymentService;
+import com.deployforge.deployment.dto.DeploymentDtos.CreateDeploymentRequest;
+import com.deployforge.deployment.dto.DeploymentDtos.DeploymentResponse;
 import com.deployforge.detection.Framework;
 import com.deployforge.detection.RuntimeType;
 import com.deployforge.environment.Environment;
@@ -102,6 +112,11 @@ class PlatformIntegrationTest {
     @Autowired DeploymentRepository deploymentRepository;
     @Autowired DeploymentLogService logService;
     @Autowired EncryptionService encryptionService;
+    @Autowired DeploymentService deploymentService;
+    @Autowired CreditService creditService;
+    @Autowired WorkspaceInvitationService invitationService;
+    @Autowired WorkspaceInvitationRepository invitationRepository;
+    @Autowired com.deployforge.workspace.WorkspaceMemberRepository workspaceMemberRepository;
 
     @Test
     @DisplayName("the context starts, which proves the Flyway schema and the JPA mappings agree")
@@ -228,5 +243,126 @@ class PlatformIntegrationTest {
         assertThat(logs.get(0).message()).doesNotContain("secret");
         assertThat(logs.get(0).message()).contains("[REDACTED_SECRET]");
         assertThat(logs.get(0).sequence()).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("a deploy to an approval-required environment is held, then approve queues it and reject cancels + refunds")
+    void deploymentApprovalsEndToEnd() {
+        // --- Arrange: an owner, workspace, project and an environment that requires approval.
+        User owner =
+                userRepository.save(
+                        new User(7001L, "approver", "The Approver", "approver@example.com", null));
+        Workspace workspace =
+                workspaceRepository.save(new Workspace("Approvals WS", "approvals-ws", owner.getId()));
+        memberRepository.save(new WorkspaceMember(workspace.getId(), owner.getId(), WorkspaceRole.OWNER));
+
+        Project project =
+                new Project(
+                        workspace.getId(),
+                        "Gated App",
+                        "gated-app",
+                        "approver",
+                        "gated-app",
+                        "https://github.com/approver/gated-app",
+                        4242L,
+                        false,
+                        "main",
+                        owner.getId());
+        project.setFramework(Framework.NEXTJS);
+        project.setRuntime(RuntimeType.NODE);
+        project.setContainerPort(3000);
+        project.setStartCommand("npm start");
+        project = projectRepository.save(project);
+
+        Environment environment =
+                new Environment(project.getId(), "production", EnvironmentType.PRODUCTION, "main", false);
+        environment.setRequiresApproval(true);
+        environment = environmentRepository.save(environment);
+
+        // Enough credits for one deploy; we assert the refund restores the full balance.
+        long startingBalance = 500L;
+        creditService.grant(
+                owner.getId(), startingBalance, CreditTransactionReason.ADMIN_ADJUSTMENT, Map.of());
+
+        // --- Act 1: deploy. It must be HELD, not queued, because the environment requires approval.
+        //     A held deploy does NOT count against the concurrent-deployment quota, which is why we can
+        //     create a second one below while this one is still pending.
+        DeploymentResponse held =
+                deploymentService.create(
+                        project.getId(),
+                        owner.getId(),
+                        new CreateDeploymentRequest(environment.getId(), "main", null));
+
+        Deployment afterCreate = deploymentRepository.findById(held.id()).orElseThrow();
+        assertThat(afterCreate.getStatus()).isEqualTo(DeploymentStatus.PENDING_APPROVAL);
+        // The deploy was charged on creation.
+        assertThat(creditService.getBalance(owner.getId())).isEqualTo(startingBalance - 125L);
+
+        // --- Act 2: reject it. It cancels and the 125 credits are refunded.
+        long balanceBeforeReject = creditService.getBalance(owner.getId());
+        deploymentService.reject(held.id(), owner.getId());
+        Deployment afterReject = deploymentRepository.findById(held.id()).orElseThrow();
+        assertThat(afterReject.getStatus()).isEqualTo(DeploymentStatus.CANCELLED);
+        assertThat(creditService.getBalance(owner.getId())).isEqualTo(balanceBeforeReject + 125L);
+
+        // --- Act 3: a fresh deploy, then approve. It moves to QUEUED, ready for a worker to pick up.
+        //     Nothing is in flight now (the first was rejected), so the concurrency quota is clear.
+        DeploymentResponse second =
+                deploymentService.create(
+                        project.getId(),
+                        owner.getId(),
+                        new CreateDeploymentRequest(environment.getId(), "main", null));
+        assertThat(deploymentRepository.findById(second.id()).orElseThrow().getStatus())
+                .isEqualTo(DeploymentStatus.PENDING_APPROVAL);
+
+        deploymentService.approve(second.id(), owner.getId());
+        assertThat(deploymentRepository.findById(second.id()).orElseThrow().getStatus())
+                .isEqualTo(DeploymentStatus.QUEUED);
+    }
+
+    @Test
+    @DisplayName("an invite link lets a new user join the workspace, and the link is single-use")
+    void teamInvitationEndToEnd() {
+        // Owner of a workspace creates an invitation link.
+        User owner =
+                userRepository.save(
+                        new User(8001L, "inviter", "The Inviter", "inviter@example.com", null));
+        Workspace workspace =
+                workspaceRepository.save(new Workspace("Team WS", "team-ws", owner.getId()));
+        memberRepository.save(new WorkspaceMember(workspace.getId(), owner.getId(), WorkspaceRole.OWNER));
+
+        InvitationResponse invite =
+                invitationService.create(
+                        workspace.getId(),
+                        owner.getId(),
+                        new CreateInvitationRequest("teammate@example.com", null, WorkspaceRole.DEVELOPER));
+        assertThat(invite.inviteUrl()).contains("/invite/");
+        assertThat(invite.status()).isEqualTo("PENDING");
+
+        // The invitee is a different, already-signed-in user who is NOT yet a member.
+        User invitee =
+                userRepository.save(
+                        new User(8002L, "joiner", "The Joiner", "teammate@example.com", null));
+        String token = invitationRepository.findById(invite.id()).orElseThrow().getToken();
+        assertThat(workspaceMemberRepository.existsByWorkspaceIdAndUserId(workspace.getId(), invitee.getId()))
+                .isFalse();
+
+        // Accepting creates the membership with the invited role and consumes the invite.
+        invitationService.accept(token, invitee.getId());
+        var membership =
+                workspaceMemberRepository.findByWorkspaceIdAndUserId(workspace.getId(), invitee.getId());
+        assertThat(membership).isPresent();
+        assertThat(membership.get().getRole()).isEqualTo(WorkspaceRole.DEVELOPER);
+        assertThat(invitationRepository.findById(invite.id()).orElseThrow().getStatus())
+                .isEqualTo(InvitationStatus.ACCEPTED);
+
+        // The link is single-use: a second accept (by a third user) is rejected.
+        User latecomer =
+                userRepository.save(new User(8003L, "late", "Too Late", "late@example.com", null));
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> invitationService.accept(token, latecomer.getId()))
+                .isInstanceOf(com.deployforge.common.error.Exceptions.BadRequestException.class);
+        assertThat(workspaceMemberRepository.existsByWorkspaceIdAndUserId(workspace.getId(), latecomer.getId()))
+                .isFalse();
     }
 }

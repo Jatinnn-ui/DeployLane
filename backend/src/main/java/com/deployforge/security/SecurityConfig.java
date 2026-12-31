@@ -70,14 +70,21 @@ public class SecurityConfig {
                 .authorizeHttpRequests(
                         auth ->
                                 auth
+                                        // Minting a GitHub link ticket requires an authenticated caller;
+                                        // it must be matched before the public /auth/github/** rule below.
+                                        .requestMatchers(
+                                                HttpMethod.POST, "/api/v1/auth/github/link-ticket")
+                                        .authenticated()
                                         // Public: platform health + OAuth handshake + webhooks + docs
                                         .requestMatchers(
                                                 "/api/v1/health",
                                                 "/api/v1/health/**",
                                                 "/api/v1/auth/github/**",
+                                                "/api/v1/auth/google/**",
                                                 "/api/v1/auth/refresh",
                                                 "/api/v1/auth/logout",
                                                 "/api/v1/auth/config",
+                                                "/api/v1/plans",
                                                 "/oauth2/authorization/github",
                                                 "/api/v1/webhooks/**",
                                                 "/actuator/health",

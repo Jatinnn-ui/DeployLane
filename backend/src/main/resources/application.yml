@@ -39,7 +39,9 @@ spring:
 
   servlet:
     multipart:
-      enabled: false
+      enabled: true
+      max-file-size: ${UPLOAD_MAX_FILE_SIZE:100MB}
+      max-request-size: ${UPLOAD_MAX_REQUEST_SIZE:105MB}
 
   jackson:
     default-property-inclusion: non_null
@@ -118,6 +120,14 @@ deployforge:
     oauth-token-url: https://github.com/login/oauth/access_token
     scopes: read:user,user:email,repo
 
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    oauth-authorize-url: https://accounts.google.com/o/oauth2/v2/auth
+    oauth-token-url: https://oauth2.googleapis.com/token
+    user-info-url: https://openidconnect.googleapis.com/v1/userinfo
+    scopes: openid,email,profile
+
   ai:
     provider: ${AI_PROVIDER:heuristic}
     request-timeout: 60s
@@ -163,3 +173,29 @@ deployforge:
     ai-analysis-per-minute: 6
     ai-chat-per-minute: 20
     webhook-per-minute: 120
+
+  # Credit economics. 1 credit = 1 US cent, so 100 credits = $1.00. This maps cleanly to money when
+  # paid plans arrive. Defaults: a new account gets 500 ($5.00) and each deployment costs 125 ($1.25),
+  # i.e. about four free deployments. Referrals give $2.50 to each side.
+  credits:
+    signup-grant: ${CREDITS_SIGNUP_GRANT:500}
+    deployment-cost: ${CREDITS_DEPLOYMENT_COST:125}
+    referral-bonus-referrer: ${CREDITS_REFERRAL_BONUS_REFERRER:250}
+    referral-bonus-referee: ${CREDITS_REFERRAL_BONUS_REFEREE:250}
+    # Every N rewarded referrals, the referrer gets a one-off milestone bonus (0 disables it).
+    referral-milestone-every: ${CREDITS_REFERRAL_MILESTONE_EVERY:5}
+    referral-milestone-bonus: ${CREDITS_REFERRAL_MILESTONE_BONUS:500}
+
+  # Plan limits. 0 = unlimited. The free tier allows four projects, three environments per project,
+  # three workspace members, and one concurrent (in-flight) deployment per workspace.
+  plans:
+    free-max-projects: ${PLANS_FREE_MAX_PROJECTS:4}
+    free-max-environments-per-project: ${PLANS_FREE_MAX_ENVIRONMENTS_PER_PROJECT:3}
+    free-max-members: ${PLANS_FREE_MAX_MEMBERS:3}
+    free-max-concurrent-deployments: ${PLANS_FREE_MAX_CONCURRENT_DEPLOYMENTS:1}
+
+  # Limits for uploaded project archives (file-upload deploy).
+  upload:
+    max-archive-bytes: ${UPLOAD_MAX_ARCHIVE_BYTES:104857600}      # 100 MB compressed
+    max-extracted-bytes: ${UPLOAD_MAX_EXTRACTED_BYTES:524288000}  # 500 MB uncompressed (zip-bomb guard)
+    max-entries: ${UPLOAD_MAX_ENTRIES:20000}

@@ -2,7 +2,9 @@ package com.deployforge.workspace;
 
 import com.deployforge.security.AuthenticatedUser;
 import com.deployforge.workspace.dto.WorkspaceDtos.AddMemberRequest;
+import com.deployforge.workspace.dto.WorkspaceDtos.CreateInvitationRequest;
 import com.deployforge.workspace.dto.WorkspaceDtos.CreateWorkspaceRequest;
+import com.deployforge.workspace.dto.WorkspaceDtos.InvitationResponse;
 import com.deployforge.workspace.dto.WorkspaceDtos.UpdateMemberRoleRequest;
 import com.deployforge.workspace.dto.WorkspaceDtos.UpdateWorkspaceRequest;
 import com.deployforge.workspace.dto.WorkspaceDtos.WorkspaceMemberResponse;
@@ -31,9 +33,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class WorkspaceController {
 
     private final WorkspaceService workspaceService;
+    private final WorkspaceInvitationService invitationService;
 
-    public WorkspaceController(WorkspaceService workspaceService) {
+    public WorkspaceController(
+            WorkspaceService workspaceService, WorkspaceInvitationService invitationService) {
         this.workspaceService = workspaceService;
+        this.invitationService = invitationService;
     }
 
     @GetMapping
@@ -105,6 +110,39 @@ public class WorkspaceController {
             @PathVariable UUID workspaceId,
             @PathVariable UUID memberId) {
         workspaceService.removeMember(workspaceId, memberId, user.userId());
+        return ResponseEntity.noContent().build();
+    }
+
+    // ---------------------------------------------------------------- invitations
+
+    @GetMapping("/{workspaceId}/invitations")
+    @Operation(summary = "List pending invitations for the workspace")
+    public List<InvitationResponse> listInvitations(
+            @AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID workspaceId) {
+        return invitationService.listPending(workspaceId, user.userId());
+    }
+
+    @PostMapping("/{workspaceId}/invitations")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(
+            summary = "Create a shareable invitation link",
+            description =
+                    "Returns an invite URL to share with the person. They sign in and accept it to join. "
+                            + "Requires MANAGE_MEMBERS (OWNER or ADMIN).")
+    public InvitationResponse createInvitation(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID workspaceId,
+            @Valid @RequestBody CreateInvitationRequest request) {
+        return invitationService.create(workspaceId, user.userId(), request);
+    }
+
+    @DeleteMapping("/{workspaceId}/invitations/{invitationId}")
+    @Operation(summary = "Revoke a pending invitation")
+    public ResponseEntity<Void> revokeInvitation(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID workspaceId,
+            @PathVariable UUID invitationId) {
+        invitationService.revoke(workspaceId, user.userId(), invitationId);
         return ResponseEntity.noContent().build();
     }
 }

@@ -13,7 +13,7 @@ const COLUMNS: Array<{ heading: string; links: Array<{ label: string; href: stri
     heading: 'Product',
     links: [
       { label: 'Features', href: '/#features' },
-      { label: 'How it works', href: '/#product' },
+      { label: 'How it works', href: '/#how' },
       { label: 'Pricing', href: '/pricing', to: '/pricing' },
       { label: 'Changelog', href: '#changelog' },
     ],

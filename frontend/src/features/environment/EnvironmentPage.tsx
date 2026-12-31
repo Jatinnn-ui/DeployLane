@@ -40,12 +40,13 @@ export function EnvironmentPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="environment-page space-y-5">
       {project.environments.length > 1 ? (
         <div className="flex flex-wrap gap-2">
           {project.environments.map((item) => (
             <button
               key={item.id}
+              aria-pressed={item.id === selectedId}
               type="button"
               onClick={() => setSelectedId(item.id)}
               className={
@@ -374,6 +375,26 @@ function AutoDeployCard({
             </span>
           }
           description="Requires a GitHub webhook pointing at this server with a matching secret."
+        />
+
+        <Switch
+          id="requires-approval"
+          checked={environment.requiresApproval}
+          disabled={!canManage || updateEnvironment.isPending}
+          onCheckedChange={(checked) =>
+            updateEnvironment.mutate(
+              { environmentId: environment.id, requiresApproval: checked },
+              {
+                onSuccess: () =>
+                  toast.success(
+                    checked ? 'Approvals required' : 'Approvals no longer required',
+                  ),
+                onError: (error) => toast.error('Could not update the environment', error),
+              },
+            )
+          }
+          label="Require approval before deploying"
+          description="Deployments to this environment are held until an admin or owner approves them."
         />
 
         <InlineNotice>

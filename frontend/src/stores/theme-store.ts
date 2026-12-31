@@ -43,6 +43,8 @@ function applyTheme(theme: Theme) {
   if (typeof document === 'undefined') return;
 
   document.documentElement.dataset.theme = theme;
+  const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (favicon) favicon.href = '/landing/lane/tab-' + theme + '.svg';
 
   // Keeps native form controls, scrollbars and the browser chrome in step.
   const meta = document.querySelector('meta[name="color-scheme"]');

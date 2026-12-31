@@ -4,6 +4,7 @@ import com.deployforge.common.error.Exceptions.BadRequestException;
 import com.deployforge.common.error.Exceptions.ConflictException;
 import com.deployforge.common.error.Exceptions.NotFoundException;
 import com.deployforge.common.util.Slugs;
+import com.deployforge.subscription.ProjectQuotaGuard;
 import com.deployforge.user.User;
 import com.deployforge.user.UserRepository;
 import com.deployforge.user.UserResponse;
@@ -37,16 +38,19 @@ public class WorkspaceService {
     private final WorkspaceMemberRepository memberRepository;
     private final UserRepository userRepository;
     private final AuthorizationService authorization;
+    private final ProjectQuotaGuard quotaGuard;
 
     public WorkspaceService(
             WorkspaceRepository workspaceRepository,
             WorkspaceMemberRepository memberRepository,
             UserRepository userRepository,
-            AuthorizationService authorization) {
+            AuthorizationService authorization,
+            ProjectQuotaGuard quotaGuard) {
         this.workspaceRepository = workspaceRepository;
         this.memberRepository = memberRepository;
         this.userRepository = userRepository;
         this.authorization = authorization;
+        this.quotaGuard = quotaGuard;
     }
 
     /**
@@ -60,9 +64,10 @@ public class WorkspaceService {
             return existing.get(0);
         }
         String name = user.displayName() + "'s workspace";
+        String slugBase =
+                user.getGithubUsername() != null ? user.getGithubUsername() : user.displayName();
         Workspace workspace =
-                workspaceRepository.save(
-                        new Workspace(name, uniqueSlug(user.getGithubUsername()), user.getId()));
+                workspaceRepository.save(new Workspace(name, uniqueSlug(slugBase), user.getId()));
         memberRepository.save(new WorkspaceMember(workspace.getId(), user.getId(), WorkspaceRole.OWNER));
         log.info("workspace_provisioned workspace={} owner={}", workspace.getId(), user.getId());
         return workspace;
@@ -176,6 +181,7 @@ public class WorkspaceService {
             throw new BadRequestException(
                     "A workspace has exactly one owner. Transfer ownership instead of adding a second one.");
         }
+        quotaGuard.requireCanAddMember(workspaceId);
         User invitee =
                 userRepository
                         .findByGithubUsernameIgnoreCase(request.githubUsername().trim())

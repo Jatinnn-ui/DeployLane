@@ -15,6 +15,7 @@ import com.deployforge.project.ProjectService;
 import com.deployforge.project.dto.ProjectDtos.CreateEnvironmentRequest;
 import com.deployforge.project.dto.ProjectDtos.EnvironmentResponse;
 import com.deployforge.project.dto.ProjectDtos.UpdateEnvironmentRequest;
+import com.deployforge.subscription.ProjectQuotaGuard;
 import com.deployforge.workspace.Permission;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +45,7 @@ public class EnvironmentService {
     private final ProjectAccessGuard accessGuard;
     private final ProjectService projectService;
     private final ActivityService activityService;
+    private final ProjectQuotaGuard quotaGuard;
 
     public EnvironmentService(
             EnvironmentRepository environmentRepository,
@@ -51,13 +53,15 @@ public class EnvironmentService {
             EnvironmentVariableService variableService,
             ProjectAccessGuard accessGuard,
             ProjectService projectService,
-            ActivityService activityService) {
+            ActivityService activityService,
+            ProjectQuotaGuard quotaGuard) {
         this.environmentRepository = environmentRepository;
         this.variableRepository = variableRepository;
         this.variableService = variableService;
         this.accessGuard = accessGuard;
         this.projectService = projectService;
         this.activityService = activityService;
+        this.quotaGuard = quotaGuard;
     }
 
     // ------------------------------------------------------------------ environments
@@ -73,6 +77,7 @@ public class EnvironmentService {
     @Transactional
     public EnvironmentResponse create(UUID projectId, UUID userId, CreateEnvironmentRequest request) {
         Project project = accessGuard.require(projectId, userId, Permission.MANAGE_ENVIRONMENT);
+        quotaGuard.requireCanCreateEnvironment(projectId);
 
         String name = Slugs.slugify(request.name());
         if (name.isEmpty()) {
@@ -93,14 +98,14 @@ public class EnvironmentService {
             throw new ConflictException("This project already has a production environment");
         }
 
-        Environment environment =
-                environmentRepository.save(
-                        new Environment(
-                                projectId,
-                                name,
-                                type,
-                                Validators.requireBranch(request.branch()),
-                                request.autoDeployEnabled()));
+        Environment environment = new Environment(
+                projectId,
+                name,
+                type,
+                Validators.requireBranch(request.branch()),
+                request.autoDeployEnabled());
+        environment.setRequiresApproval(Boolean.TRUE.equals(request.requiresApproval()));
+        environment = environmentRepository.save(environment);
 
         activityService.record(
                 project.getWorkspaceId(),
@@ -125,6 +130,9 @@ public class EnvironmentService {
         }
         if (request.autoDeployEnabled() != null) {
             environment.setAutoDeployEnabled(request.autoDeployEnabled());
+        }
+        if (request.requiresApproval() != null) {
+            environment.setRequiresApproval(request.requiresApproval());
         }
 
         activityService.record(

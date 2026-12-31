@@ -97,6 +97,28 @@ public class DeploymentController {
         return ResponseEntity.accepted().build();
     }
 
+    @PostMapping("/api/v1/deployments/{deploymentId}/approve")
+    @Operation(
+            summary = "Approve a deployment that is awaiting approval",
+            description =
+                    "Allowed only while PENDING_APPROVAL. The deployment is queued and runs. Requires "
+                            + "ADMIN or OWNER (APPROVE_DEPLOYMENT).")
+    public DeploymentResponse approve(
+            @AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID deploymentId) {
+        return deploymentService.approve(deploymentId, user.userId());
+    }
+
+    @PostMapping("/api/v1/deployments/{deploymentId}/reject")
+    @Operation(
+            summary = "Reject a deployment that is awaiting approval",
+            description =
+                    "Allowed only while PENDING_APPROVAL. The deployment is cancelled and its credits "
+                            + "are refunded. Requires ADMIN or OWNER (APPROVE_DEPLOYMENT).")
+    public DeploymentResponse reject(
+            @AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID deploymentId) {
+        return deploymentService.reject(deploymentId, user.userId());
+    }
+
     @PostMapping("/api/v1/deployments/{deploymentId}/redeploy")
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(

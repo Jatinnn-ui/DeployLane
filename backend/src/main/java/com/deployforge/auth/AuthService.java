@@ -32,6 +32,7 @@ public class AuthService {
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private final GitHubOAuthClient oauthClient;
+    private final GoogleOAuthClient googleOAuthClient;
     private final GitHubApiClient githubApiClient;
     private final GitHubService githubService;
     private final UserRepository userRepository;
@@ -43,6 +44,7 @@ public class AuthService {
 
     public AuthService(
             GitHubOAuthClient oauthClient,
+            GoogleOAuthClient googleOAuthClient,
             GitHubApiClient githubApiClient,
             GitHubService githubService,
             UserRepository userRepository,
@@ -52,6 +54,7 @@ public class AuthService {
             OAuthStateService oauthStateService,
             DeployForgeProperties properties) {
         this.oauthClient = oauthClient;
+        this.googleOAuthClient = googleOAuthClient;
         this.githubApiClient = githubApiClient;
         this.githubService = githubService;
         this.userRepository = userRepository;
@@ -66,14 +69,68 @@ public class AuthService {
         return properties.github().oauthConfigured();
     }
 
+    public boolean googleOauthEnabled() {
+        return properties.google().oauthConfigured();
+    }
+
     public String beginLogin(String returnPath) {
+        return beginLogin(returnPath, null);
+    }
+
+    public String beginLogin(String returnPath, String referralCode) {
         requireOauthConfigured();
-        return oauthStateService.issue(sanitizeReturnPath(returnPath));
+        return oauthStateService.issue(sanitizeReturnPath(returnPath), referralCode);
+    }
+
+    /** Starts the "connect GitHub to my existing account" flow for an authenticated user. */
+    public String beginGithubLink(String returnPath, UUID userId) {
+        requireOauthConfigured();
+        return oauthStateService.issueLink(sanitizeReturnPath(returnPath), userId);
     }
 
     public java.net.URI authorizeUri(String state) {
         requireOauthConfigured();
         return oauthClient.authorizeUri(state);
+    }
+
+    public String beginGoogleLogin(String returnPath) {
+        return beginGoogleLogin(returnPath, null);
+    }
+
+    public String beginGoogleLogin(String returnPath, String referralCode) {
+        requireGoogleOauthConfigured();
+        return oauthStateService.issue(sanitizeReturnPath(returnPath), referralCode);
+    }
+
+    public java.net.URI googleAuthorizeUri(String state) {
+        requireGoogleOauthConfigured();
+        return googleOAuthClient.authorizeUri(state);
+    }
+
+    /** Completes the Google OAuth handshake. Mirrors {@link #completeLogin} but for Google. */
+    public LoginResult completeGoogleLogin(String code, String state, String stateCookie) {
+        requireGoogleOauthConfigured();
+        if (code == null || code.isBlank()) {
+            throw new BadRequestException(ErrorCode.GITHUB_OAUTH_ERROR, "Missing authorization code");
+        }
+        OAuthStateService.StateData stateData = oauthStateService.consumeDetailed(state, stateCookie);
+
+        GoogleOAuthClient.GoogleTokenResponse tokenResponse = googleOAuthClient.exchangeCode(code);
+        GoogleOAuthClient.GoogleUserInfo profile =
+                googleOAuthClient.getUserInfo(tokenResponse.accessToken());
+
+        User user =
+                userProvisioningService.provisionGoogle(
+                        profile.sub(),
+                        profile.email(),
+                        profile.name(),
+                        profile.picture(),
+                        stateData.referralCode());
+        String refreshToken = refreshTokenService.issue(user.getId());
+
+        log.info("google_login_succeeded user={} email={}", user.getId(), profile.email());
+
+        return new LoginResult(user.getId(), refreshToken, stateData.returnPath());
     }
 
     /**
@@ -87,7 +144,7 @@ public class AuthService {
         if (code == null || code.isBlank()) {
             throw new BadRequestException(ErrorCode.GITHUB_OAUTH_ERROR, "Missing authorization code");
         }
-        String returnPath = oauthStateService.consume(state, stateCookie);
+        OAuthStateService.StateData stateData = oauthStateService.consumeDetailed(state, stateCookie);
 
         GitHubAccessTokenResponse tokenResponse = oauthClient.exchangeCode(code);
         GitHubUser profile = githubApiClient.getAuthenticatedUser(tokenResponse.accessToken());
@@ -100,7 +157,19 @@ public class AuthService {
                         ? profile.email()
                         : githubApiClient.getPrimaryEmail(tokenResponse.accessToken()).orElse(null);
 
-        User user = userProvisioningService.provision(profile, email, tokenResponse);
+        // Link flow: attach GitHub to the already-authenticated user and keep their current session.
+        if (stateData.isLink()) {
+            userProvisioningService.linkGithub(stateData.linkUserId(), profile, email, tokenResponse);
+            log.info(
+                    "github_linked user={} github_login={} scopes={}",
+                    stateData.linkUserId(),
+                    profile.login(),
+                    tokenResponse.scope());
+            return new LoginResult(stateData.linkUserId(), null, stateData.returnPath());
+        }
+
+        User user =
+                userProvisioningService.provision(profile, email, tokenResponse, stateData.referralCode());
         String refreshToken = refreshTokenService.issue(user.getId());
 
         log.info(
@@ -109,7 +178,7 @@ public class AuthService {
                 profile.login(),
                 tokenResponse.scope());
 
-        return new LoginResult(user.getId(), refreshToken, returnPath);
+        return new LoginResult(user.getId(), refreshToken, stateData.returnPath());
     }
 
     /** Rotates the refresh token and mints a new access token. */
@@ -153,6 +222,14 @@ public class AuthService {
         }
     }
 
+    private void requireGoogleOauthConfigured() {
+        if (!googleOauthEnabled()) {
+            throw new BadRequestException(
+                    ErrorCode.GITHUB_OAUTH_ERROR,
+                    "Google OAuth is not configured on this server. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.");
+        }
+    }
+
     /**
      * Only same-site relative paths may be used as a post-login destination - otherwise the login
      * endpoint becomes an open redirect.
@@ -168,6 +245,8 @@ public class AuthService {
     }
 
     public record LoginResult(UUID userId, String refreshToken, String returnPath) {}
+
+    public record LinkTicketResponse(String ticket, long expiresInSeconds) {}
 
     public record RefreshResult(SessionResponse session, String refreshToken) {}
 }

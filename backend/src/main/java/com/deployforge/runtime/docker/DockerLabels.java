@@ -57,14 +57,43 @@ public final class DockerLabels {
         String routerName = "df-" + projectSlug;
         Map<String, String> labels = new LinkedHashMap<>();
         labels.put("traefik.enable", "true");
+        // Tell Traefik which network to reach the container on; app containers can be attached to
+        // more than one network, and Traefik must pick the shared application network.
+        labels.put("traefik.docker.network", "deployforge-apps");
         labels.put(
                 "traefik.http.routers." + routerName + ".rule",
                 "Host(`" + projectSlug + "." + baseDomain + "`)");
-        labels.put("traefik.http.routers." + routerName + ".entrypoints", "websecure");
-        labels.put("traefik.http.routers." + routerName + ".tls.certresolver", "letsencrypt");
+        // Plain HTTP entrypoint. TLS is terminated at the Cloudflare edge and the request is
+        // forwarded to this node over the tunnel as HTTP, so no certresolver is needed here.
+        labels.put("traefik.http.routers." + routerName + ".entrypoints", "web");
         labels.put(
                 "traefik.http.services." + routerName + ".loadbalancer.server.port",
                 String.valueOf(containerPort));
         return labels;
+    }
+
+    /**
+     * Adds Traefik labels for a custom domain. The domain routing is added to the existing labels map.
+     *
+     * <p>Note: TLS certificate handling for custom domains requires Traefik's file provider or a separate
+     * cert-loading mechanism. For MVP, this method adds the routing labels; production deployment would
+     * integrate with Traefik's cert storage.
+     */
+    public static void addCustomDomainTraefikLabels(
+            Map<String, String> labels, String customDomain, int containerPort) {
+        // Sanitize domain for router name (replace dots with hyphens)
+        String routerName = "df-custom-" + customDomain.replace(".", "-");
+
+        // Host rule: match both the domain and its wildcard subdomain
+        labels.put(
+                "traefik.http.routers." + routerName + ".rule",
+                "Host(`" + customDomain + "`,`*." + customDomain + "`)");
+        labels.put("traefik.http.routers." + routerName + ".entrypoints", "websecure");
+        labels.put("traefik.http.routers." + routerName + ".tls", "true");
+
+        // Service routing: same container port as the system domain
+        labels.put(
+                "traefik.http.services." + routerName + ".loadbalancer.server.port",
+                String.valueOf(containerPort));
     }
 }

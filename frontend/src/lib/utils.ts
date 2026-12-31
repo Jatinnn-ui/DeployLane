@@ -98,6 +98,21 @@ export function formatPercent(value?: number | null, decimals = 0): string {
   return `${value.toFixed(decimals)}%`;
 }
 
+/**
+ * Credits are stored as US cents: 100 credits = $1.00. This renders a balance or amount as a dollar
+ * figure, e.g. 500 -> "$5.00", 125 -> "$1.25".
+ */
+export function formatCredits(credits?: number | null): string {
+  if (credits === null || credits === undefined) return '$0.00';
+  const dollars = credits / 100;
+  return dollars.toLocaleString(undefined, {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
 export function truncate(value: string | null | undefined, max: number): string {
   if (!value) return '';
   return value.length <= max ? value : `${value.slice(0, max - 1)}…`;

@@ -8,10 +8,17 @@ export const queryKeys = {
   platformHealth: ['platform', 'health'] as const,
   authConfig: ['auth', 'config'] as const,
   account: ['account'] as const,
+  credits: ['account', 'credits'] as const,
+  referral: ['account', 'referral'] as const,
+  accountPlan: ['account', 'plan'] as const,
+  plans: ['plans'] as const,
   githubConnection: ['github', 'connection'] as const,
 
   workspaces: ['workspaces'] as const,
   workspaceMembers: (workspaceId: string) => ['workspaces', workspaceId, 'members'] as const,
+  workspaceInvitations: (workspaceId: string) =>
+    ['workspaces', workspaceId, 'invitations'] as const,
+  invitePreview: (token: string) => ['invitations', token] as const,
 
   repositories: (query: string, page: number) => ['github', 'repositories', query, page] as const,
   branches: (owner: string, repo: string) => ['github', 'branches', owner, repo] as const,

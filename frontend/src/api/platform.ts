@@ -4,14 +4,20 @@ import { queryKeys } from '@/api/keys';
 import type {
   ActivityEntry,
   AiStatus,
+  AccountPlan,
   AuthConfig,
+  CreditSummary,
   GitHubConnectionStatus,
+  PlanInfo,
+  ReferralSummary,
   Notification,
   PageResponse,
   PlatformHealth,
   User,
   Workspace,
   WorkspaceMember,
+  WorkspaceInvitation,
+  InvitationPreview,
 } from '@/types/api';
 
 /** Platform connectivity. Polled slowly: it is a banner, not a metric. */
@@ -38,6 +44,47 @@ export function useAccount() {
   return useQuery({
     queryKey: queryKeys.account,
     queryFn: () => apiClient.get<User>('/api/v1/account'),
+  });
+}
+
+export function useCredits() {
+  return useQuery({
+    queryKey: queryKeys.credits,
+    queryFn: () => apiClient.get<CreditSummary>('/api/v1/account/credits'),
+    staleTime: 30_000,
+  });
+}
+
+export function useReferral() {
+  return useQuery({
+    queryKey: queryKeys.referral,
+    queryFn: () => apiClient.get<ReferralSummary>('/api/v1/account/referral'),
+    staleTime: 60_000,
+  });
+}
+
+export function usePlans() {
+  return useQuery({
+    queryKey: queryKeys.plans,
+    queryFn: () => apiClient.get<PlanInfo[]>('/api/v1/plans'),
+    staleTime: 10 * 60_000,
+  });
+}
+
+export function useAccountPlan() {
+  return useQuery({
+    queryKey: queryKeys.accountPlan,
+    queryFn: () => apiClient.get<AccountPlan>('/api/v1/account/plan'),
+    staleTime: 60_000,
+  });
+}
+
+export function useUpdateReferralCode() {
+  const queryClient = useQueryClient();
+  return useMutation<ReferralSummary, Error, string>({
+    mutationFn: (code) =>
+      apiClient.patch<ReferralSummary>('/api/v1/account/referral', { code }),
+    onSuccess: (data) => queryClient.setQueryData(queryKeys.referral, data),
   });
 }
 
@@ -94,6 +141,51 @@ export function useRemoveMember(workspaceId: string) {
       apiClient.delete<void>(`/api/v1/workspaces/${workspaceId}/members/${memberId}`),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.workspaceMembers(workspaceId) }),
+  });
+}
+
+export function useWorkspaceInvitations(workspaceId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.workspaceInvitations(workspaceId ?? 'none'),
+    queryFn: () =>
+      apiClient.get<WorkspaceInvitation[]>(`/api/v1/workspaces/${workspaceId}/invitations`),
+    enabled: Boolean(workspaceId),
+  });
+}
+
+export function useCreateInvitation(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { email?: string; githubUsername?: string; role: string }) =>
+      apiClient.post<WorkspaceInvitation>(`/api/v1/workspaces/${workspaceId}/invitations`, input),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.workspaceInvitations(workspaceId) }),
+  });
+}
+
+export function useRevokeInvitation(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: string) =>
+      apiClient.delete<void>(`/api/v1/workspaces/${workspaceId}/invitations/${invitationId}`),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.workspaceInvitations(workspaceId) }),
+  });
+}
+
+export function useInvitePreview(token: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.invitePreview(token ?? 'none'),
+    queryFn: () => apiClient.get<InvitationPreview>(`/api/v1/invitations/${token}`),
+    enabled: Boolean(token),
+    retry: false,
+  });
+}
+
+export function useAcceptInvitation() {
+  return useMutation({
+    mutationFn: (token: string) =>
+      apiClient.post<void>(`/api/v1/invitations/${token}/accept`),
   });
 }
 
@@ -159,5 +251,23 @@ export function useAiTools() {
 export function useDisconnectGithub() {
   return useMutation({
     mutationFn: () => apiClient.delete<void>('/api/v1/account/github'),
+  });
+}
+
+/**
+ * Starts the "connect GitHub to my existing account" flow. The browser redirect to GitHub cannot
+ * carry a bearer token, so we first exchange it for a single-use ticket, then redirect with the
+ * ticket only.
+ */
+export function useConnectGithub() {
+  return useMutation<void, Error, string>({
+    mutationFn: async (returnTo) => {
+      const { ticket } = await apiClient.post<{ ticket: string; expiresInSeconds: number }>(
+        '/api/v1/auth/github/link-ticket',
+      );
+      window.location.assign(
+        `${apiClient.baseUrl}/api/v1/auth/github/link?ticket=${encodeURIComponent(ticket)}&returnTo=${encodeURIComponent(returnTo)}`,
+      );
+    },
   });
 }

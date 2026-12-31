@@ -1,15 +1,17 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
   <head>
+
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
 
+
     <!-- ─── Primary SEO ─────────────────────────────────────────────── -->
-    <title>DeployLane — Deploy your code anywhere, in seconds</title>
+    <title>DeployLane — GitHub Deploys</title>
     <meta
       name="description"
-      content="DeployLane is a developer deployment platform. Connect a GitHub repo, and it builds a Docker image, runs your container, streams live logs, health-checks it, and gives you a live URL — with AI failure analysis when a build breaks."
+      content="Push to GitHub and DeployLane automatically builds, deploys, and serves your app. Follow live build logs and get a shareable URL."
     />
     <meta
       name="keywords"
@@ -17,16 +19,16 @@
     />
     <meta name="author" content="DeployLane" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
-    <meta name="theme-color" content="#a8f000" />
+    <meta name="theme-color" content="#090b0c" />
     <link rel="canonical" href="https://deploylane.online/" />
 
     <!-- ─── Open Graph (Facebook, LinkedIn, WhatsApp, Slack, Discord) ── -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="DeployLane" />
-    <meta property="og:title" content="DeployLane — Deploy your code anywhere, in seconds" />
+    <meta property="og:title" content="DeployLane — GitHub Deploys" />
     <meta
       property="og:description"
-      content="Push to GitHub, get a live URL. DeployLane builds, containerizes, health-checks and deploys your app — and explains failures with AI when something breaks."
+      content="Push to GitHub and DeployLane automatically builds, deploys, and serves your app. Follow live build logs and get a shareable URL."
     />
     <meta property="og:url" content="https://deploylane.online/" />
     <meta property="og:image" content="https://deploylane.online/brand/deploylane-logo.png" />
@@ -35,15 +37,15 @@
 
     <!-- ─── Twitter / X card ──────────────────────────────────────────── -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="DeployLane — Deploy your code anywhere, in seconds" />
+    <meta name="twitter:title" content="DeployLane — GitHub Deploys" />
     <meta
       name="twitter:description"
-      content="Push to GitHub, get a live URL. DeployLane builds, containerizes, health-checks and deploys your app, with AI failure analysis when a build breaks."
+      content="Push to GitHub and DeployLane automatically builds, deploys, and serves your app. Follow live build logs and get a shareable URL."
     />
     <meta name="twitter:image" content="https://deploylane.online/brand/deploylane-logo.png" />
 
-    <link rel="icon" href="/brand/deploylane-icon.png?v=2" type="image/png" />
-    <link rel="apple-touch-icon" href="/brand/deploylane-icon.png?v=2" />
+    <link rel="icon" href="/landing/lane/tab-dark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/landing/lane/touch.png" />
 
     <!-- ─── Structured data — helps Google render richer results ──────── -->
     <script type="application/ld+json">
@@ -54,7 +56,7 @@
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Web",
         "url": "https://deploylane.online/",
-        "description": "DeployLane is a developer deployment platform. Connect a GitHub repository and it builds a Docker image, runs your container, streams live logs, health-checks it and publishes a live URL, with AI failure analysis when a build breaks.",
+        "description": "Push to GitHub and DeployLane automatically builds, deploys, and serves your app. Follow live build logs and get a shareable URL.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -71,6 +73,50 @@
         try {
           var stored = localStorage.getItem('deploylane.theme');
           var theme = stored === 'light' || stored === 'dark' ? stored : 'dark';
+          if (location.pathname === '/' || /^\/login\/?$/.test(location.pathname)) {
+            var font = document.createElement('link');
+            font.rel = 'preload';
+            font.as = 'font';
+            font.crossOrigin = 'anonymous';
+            font.href = '/landing/lane/inter.woff2';
+            document.head.appendChild(font);
+          }
+          if (/^\/login\/?$/.test(location.pathname)) {
+            var artwork = document.createElement('link');
+            artwork.rel = 'preload';
+            artwork.as = 'image';
+            artwork.fetchPriority = 'high';
+            artwork.href = matchMedia('(max-width: 800px)').matches
+              ? '/deploy-key-' + theme + '-clean-800.webp'
+              : '/login-art.webp';
+            document.head.appendChild(artwork);
+          } else if (location.pathname === '/') {
+            var mobile = matchMedia('(max-width: 720px)').matches;
+            var images = [
+              'machine-' + theme + (mobile && theme === 'dark' ? '-small' : ''),
+              'flow-' + (mobile ? 'small-' : 'wide-') + theme,
+              'brushed'
+            ];
+            images.forEach(function (name) {
+              var link = document.createElement('link');
+              link.rel = 'preload';
+              link.as = 'image';
+              link.fetchPriority = 'high';
+              link.href = '/landing/lane/' + name + '.webp';
+              document.head.appendChild(link);
+            });
+          }
+          if (/^\/(dashboard|projects|deployments|activity|workspaces|account)(\/|$)/.test(location.pathname)) {
+            ['flow-wide-' + theme, 'brushed'].forEach(function (name) {
+              var asset = document.createElement('link');
+              asset.rel = 'preload';
+              asset.as = 'image';
+              asset.href = '/landing/lane/' + name + '.webp';
+              document.head.appendChild(asset);
+            });
+          }
+          document.querySelector('link[rel=icon]').href = '/landing/lane/tab-' + theme + '.svg';
+          document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#090b0c' : '#f8f8f1';
           document.documentElement.dataset.theme = theme;
           var meta = document.querySelector('meta[name="color-scheme"]');
           if (meta) meta.setAttribute('content', theme);
@@ -79,6 +125,9 @@
         }
       })();
     </script>
+    <link rel="stylesheet" href="/src/index.css" />
+    <link rel="stylesheet" href="/src/features/landing/landing.css" />
+    <link rel="stylesheet" href="/src/features/landing/metal.css" />
   </head>
   <body>
     <div id="root"></div>
@@ -86,7 +135,7 @@
       <div style="max-width: 640px; margin: 80px auto; padding: 0 24px; font-family: system-ui, sans-serif; color: #e6e6e6; text-align: center;">
         <h1 style="font-size: 28px; margin-bottom: 12px;">DeployLane</h1>
         <p style="font-size: 16px; line-height: 1.6; color: #b0b0b0;">
-          Deploy your code anywhere, in seconds. DeployLane connects to your GitHub
+          Deploy your app from GitHub in seconds. DeployLane connects to your GitHub
           repository, builds a Docker image, runs your container, streams the build
           logs, health-checks the deployment and gives you a live URL — with AI-powered
           failure analysis when something breaks.
@@ -96,6 +145,6 @@
         </p>
       </div>
     </noscript>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/entry.ts"></script>
   </body>
 </html>

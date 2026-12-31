@@ -12,6 +12,8 @@ import com.deployforge.log.LogLevel;
 import com.deployforge.log.LogSource;
 import com.deployforge.notification.NotificationService;
 import com.deployforge.notification.NotificationType;
+import com.deployforge.notification.channel.DeploymentNotification;
+import com.deployforge.notification.channel.NotificationWebhookService;
 import com.deployforge.runtime.DeploymentRuntime;
 import com.deployforge.runtime.PortAllocator;
 import java.time.Duration;
@@ -51,6 +53,7 @@ public class DeploymentPipeline {
     private final DeploymentRuntime runtime;
     private final PortAllocator portAllocator;
     private final NotificationService notificationService;
+    private final NotificationWebhookService webhookService;
     private final ActivityService activityService;
     private final ObjectProvider<FailureAnalysisTrigger> failureAnalysis;
 
@@ -61,6 +64,7 @@ public class DeploymentPipeline {
             DeploymentRuntime runtime,
             PortAllocator portAllocator,
             NotificationService notificationService,
+            NotificationWebhookService webhookService,
             ActivityService activityService,
             ObjectProvider<FailureAnalysisTrigger> failureAnalysis) {
         // Order is defined by the enum, not by bean discovery order or an @Order annotation.
@@ -73,6 +77,7 @@ public class DeploymentPipeline {
         this.runtime = runtime;
         this.portAllocator = portAllocator;
         this.notificationService = notificationService;
+        this.webhookService = webhookService;
         this.activityService = activityService;
         this.failureAnalysis = failureAnalysis;
     }
@@ -162,6 +167,17 @@ public class DeploymentPipeline {
                 context.getProjectId(),
                 context.getDeploymentId());
 
+        webhookService.dispatch(
+                context.getWorkspaceId(),
+                new DeploymentNotification(
+                        DeploymentNotification.Outcome.SUCCESS,
+                        context.getProjectName(),
+                        context.getDeploymentNumber(),
+                        context.getBranch(),
+                        context.getCommitSha(),
+                        context.getDeploymentUrl(),
+                        null));
+
         log.info(
                 "deployment_succeeded deployment={} project={} url={}",
                 context.getDeploymentId(),
@@ -196,6 +212,17 @@ public class DeploymentPipeline {
                 reason,
                 context.getProjectId(),
                 context.getDeploymentId());
+
+        webhookService.dispatch(
+                context.getWorkspaceId(),
+                new DeploymentNotification(
+                        DeploymentNotification.Outcome.CANCELLED,
+                        context.getProjectName(),
+                        context.getDeploymentNumber(),
+                        context.getBranch(),
+                        context.getCommitSha(),
+                        null,
+                        reason));
     }
 
     private void onFailed(
@@ -233,6 +260,17 @@ public class DeploymentPipeline {
                 message,
                 context.getProjectId(),
                 context.getDeploymentId());
+
+        webhookService.dispatch(
+                context.getWorkspaceId(),
+                new DeploymentNotification(
+                        DeploymentNotification.Outcome.FAILURE,
+                        context.getProjectName(),
+                        context.getDeploymentNumber(),
+                        context.getBranch(),
+                        context.getCommitSha(),
+                        null,
+                        message));
 
         // Analysis runs after the logs are persisted, so the analyzer sees the real evidence.
         failureAnalysis.ifAvailable(trigger -> trigger.onDeploymentFailed(context.getDeploymentId()));

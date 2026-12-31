@@ -24,9 +24,13 @@ public record DeployForgeProperties(
         @NotBlank String publicBackendUrl,
         @NotNull @Valid Security security,
         @NotNull @Valid Github github,
+        @NotNull @Valid Google google,
         @NotNull @Valid Ai ai,
         @NotNull @Valid Deployment deployment,
-        @NotNull @Valid RateLimit rateLimit) {
+        @NotNull @Valid RateLimit rateLimit,
+        @NotNull @Valid Credits credits,
+        @NotNull @Valid Plans plans,
+        @NotNull @Valid Upload upload) {
 
     public record Security(
             String jwtSecret,
@@ -81,6 +85,20 @@ public record DeployForgeProperties(
         }
     }
 
+    public record Google(
+            String clientId,
+            String clientSecret,
+            @NotBlank String oauthAuthorizeUrl,
+            @NotBlank String oauthTokenUrl,
+            @NotBlank String userInfoUrl,
+            @NotBlank String scopes) {
+
+        /** Google login is only offered when both credentials are present. */
+        public boolean oauthConfigured() {
+            return StringUtils.hasText(clientId) && StringUtils.hasText(clientSecret);
+        }
+    }
+
     public record Ai(
             @NotBlank String provider,
             @NotNull Duration requestTimeout,
@@ -132,4 +150,32 @@ public record DeployForgeProperties(
             @Min(1) int aiAnalysisPerMinute,
             @Min(1) int aiChatPerMinute,
             @Min(1) int webhookPerMinute) {}
+
+    /**
+     * Credit economics. Credits are integers. With the defaults a new account can run roughly four
+     * deployments before needing more.
+     */
+    public record Credits(
+            @Min(0) long signupGrant,
+            @Min(1) long deploymentCost,
+            @Min(0) long referralBonusReferrer,
+            @Min(0) long referralBonusReferee,
+            @Min(0) int referralMilestoneEvery,
+            @Min(0) long referralMilestoneBonus) {}
+
+    /** Limits for uploaded project archives (file-upload deploy). */
+    public record Upload(
+            @Min(1) long maxArchiveBytes,
+            @Min(1) long maxExtractedBytes,
+            @Min(1) int maxEntries) {}
+
+    /**
+     * Plan limits. Kept in config so the free project cap can be tuned without a redeploy. A value of
+     * {@code 0} means unlimited.
+     */
+    public record Plans(
+            @Min(0) int freeMaxProjects,
+            @Min(0) int freeMaxEnvironmentsPerProject,
+            @Min(0) int freeMaxMembers,
+            @Min(0) int freeMaxConcurrentDeployments) {}
 }

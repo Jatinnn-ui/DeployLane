@@ -1,5 +1,4 @@
 import { mountMetal } from "./hero-metal";
-
 export function mountLanding(page, route) {
   const cleanup = [];
   const listen = (node, event, handler, options) => {
@@ -15,37 +14,68 @@ export function mountLanding(page, route) {
   const $$ = (selector) => Array.from(page.querySelectorAll(selector));
 
   const theme = $("#theme");
+  function updateBrowserTheme(name) {
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", name);
+    favicon.href = "/landing/lane/tab-" + name + ".svg";
+    meta.content = name === "dark" ? "#090b0c" : "#f8f8f1";
+  }
   function applyTheme(name) {
     page.dataset.theme = name;
     document.documentElement.dataset.theme = name;
-    document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", name);
     $("glyph-card-black").setAttribute("appearance", name);
-    favicon.href = "/landing/lane/tab-" + name + ".svg";
     const dark = name === "dark";
     theme.title = "Switch to " + (dark ? "light" : "dark") + " mode";
     theme.setAttribute("aria-label", theme.title);
-    meta.content = dark ? "#090b0c" : "#f8f8f1";
   }
   let initial = "dark";
   try {
     if (localStorage.getItem("deploylane.theme") === "light") initial = "light";
   } catch {}
   applyTheme(initial);
+  updateBrowserTheme(initial);
+  // Have the alternate poster ready while the live canvas changes palette.
+  const size = matchMedia("(max-width: 720px)").matches ? "small" : "wide";
+  const alternate = initial === "dark" ? "light" : "dark";
+  // Prepare the hidden artwork before its first visible paint.
+  for (const image of $$(`.machine .${initial === "dark" ? "silver" : "gunmetal"}, .wordmark .brand-${alternate}`)) {
+    image.decode().catch(() => {});
+  }
+  for (const layer of ["flow", "cta"]) {
+    const poster = new Image();
+    poster.fetchPriority = "low";
+    poster.src = `/landing/lane/${layer}-${size}-${alternate}.webp`;
+    poster.decode().catch(() => {});
+  }
   let switchFrame;
   cleanup.push(() => {
     cancelAnimationFrame(switchFrame);
     page.classList.remove("switching");
   });
-  listen(theme, "click", () => {
+  function toggleTheme() {
     cancelAnimationFrame(switchFrame);
     page.classList.add("switching");
     switchFrame = requestAnimationFrame(() => {
-      switchFrame = requestAnimationFrame(() => page.classList.remove("switching"));
+      switchFrame = requestAnimationFrame(() => {
+        page.classList.remove("switching");
+        updateBrowserTheme(page.dataset.theme);
+      });
     });
     applyTheme(page.dataset.theme === "dark" ? "light" : "dark");
     try {
       localStorage.setItem("deploylane.theme", page.dataset.theme);
     } catch {}
+  }
+  // Respond on mouse press. Touch waits for a completed tap so scrolling is safe.
+  let pressed = false;
+  listen(theme, "pointerdown", event => {
+    pressed = event.pointerType === "mouse" && event.button === 0 && event.isPrimary;
+    if (pressed) toggleTheme();
+  });
+  listen(theme, "pointercancel", () => { pressed = false; });
+  listen(theme, "click", event => {
+    const handled = pressed && event.detail > 0;
+    pressed = false;
+    if (!handled) toggleTheme();
   });
 
   const menuBtn = $("#menu-btn"),
@@ -127,11 +157,14 @@ export function mountLanding(page, route) {
     });
     const sync = () => worker?.postMessage({ view: view() });
     const size = new ResizeObserver(sync);
-    const theme = new MutationObserver(sync);
+    // Offscreen cards receive the current palette when they enter the viewport.
+    const theme = new MutationObserver(() => {
+      if (visible) sync();
+    });
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       sync();
-    });
+    }, { rootMargin: "240px 0px" });
     const stop = () => {
       controller.abort();
       size.disconnect();
@@ -219,13 +252,9 @@ export function mountLanding(page, route) {
   // Start after the first paint, or immediately on a deep link.
   const approachingCard = new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting) prepareGlyph();
-  }, { rootMargin: "150% 0px" });
+  }, { rootMargin: "0px 0px 2400px" });
   approachingCard.observe(glyph);
-  const cardFrame = requestAnimationFrame(() => {
-    if (HTMLCanvasElement.prototype.transferControlToOffscreen) prepareGlyph();
-  });
   cleanup.push(() => {
-    cancelAnimationFrame(cardFrame);
     clearTimeout(slidesWarmup);
     if (idle !== undefined) cancelIdleCallback(idle);
     stepImages.disconnect();
@@ -252,112 +281,67 @@ export function mountLanding(page, route) {
   );
   for (const node of [glyph, $(".trusted"), $("#headline")]) artwork.observe(node);
   cleanup.push(() => artwork.disconnect());
-  const mobileSteps = matchMedia(
-    "(max-width: 720px) and (min-height: 540px) and (prefers-reduced-motion: no-preference)",
-  );
   for (const track of $$(".step-track")) {
     const panel = track.querySelector(".step-panel");
     const tiles = panel.querySelector(".tiles,.gallery");
-
-    {
-      const controls = document.createElement("div");
-      controls.className = "gallery-dots";
-      panel.append(controls);
-      cleanup.push(() => controls.remove());
-      const labels = Array.from(tiles.children, card =>
-        card.querySelector("h3,strong").innerText.replace(/\s+/g, " "),
-      );
-      const dots = Array.from(tiles.children, (card, index) => {
-        const button = document.createElement("button");
-        const label = labels[index];
-        button.setAttribute("aria-label", "Show " + label);
-        controls.append(button);
-        listen(button, "click", () => {
-          if (mobileSteps.matches) {
-            currentStep = -1;
-            scheduleSteps();
-            const start =
-              window.scrollY +
-              track.getBoundingClientRect().top -
-              parseFloat(getComputedStyle(panel).top);
-            window.scrollTo({
-              top:
-                start +
-                (index * (track.clientHeight - panel.offsetHeight)) / (tiles.children.length - 1),
-              behavior: "smooth",
-            });
-          } else {
-            tiles.scrollTo({ left: card.offsetLeft, behavior: reduced.matches ? "instant" : "smooth" });
-          }
-        });
-        return button;
-      });
-      let lastActive = -1;
-      function updateDots() {
-        const active = Math.round(tiles.scrollLeft / (tiles.clientWidth || 1));
-        if (active === lastActive) return;
-        lastActive = active;
-        dots.forEach((dot, i) => dot.setAttribute("aria-pressed", String(i === active)));
-      }
-      listen(tiles, "scroll", updateDots, { passive: true });
-      updateDots();
-    }
-    let stepFrame = 0,
-      currentStep = -1;
-    // Both sticky galleries share window scroll. Cache layout until a resize
-    // or a new intersection instead of flushing style during every scroll event.
-    let trackStart = 0, distance = 0;
-    function measureTrack() {
-      trackStart = track.getBoundingClientRect().top + window.scrollY;
-      distance = track.clientHeight - panel.offsetHeight;
-    }
-    let panelTop = 0;
-    function followSteps() {
-      stepFrame = 0;
-      if (!mobileSteps.matches) return;
-      if (distance <= 0) return;
-      const offset = window.scrollY + panelTop - trackStart;
-      const progress = Math.max(0, Math.min(1, offset / distance));
-      const index = Math.round(progress * (tiles.children.length - 1));
-      if (index === currentStep) return;
+    let activeCard = 0;
+    let autoplay;
+    const showCard = (index) => {
+      activeCard = index;
       const card = tiles.children[index];
-      tiles.scrollTo({
-        left: card.offsetLeft - (tiles.clientWidth - card.offsetWidth) / 2,
-        behavior: currentStep < 0 ? "instant" : "smooth",
+      tiles.scrollTo({ left: card.offsetLeft - (tiles.clientWidth - card.clientWidth) / 2, behavior: "smooth" });
+    };
+    for (const card of tiles.querySelectorAll("button")) {
+      listen(card, "click", event => {
+        event.preventDefault();
+        event.stopPropagation();
       });
-      currentStep = index;
     }
-    function scheduleSteps() {
-      if (mobileSteps.matches && !stepFrame) stepFrame = requestAnimationFrame(followSteps);
-    }
-    function resetSteps() {
-      currentStep = -1;
-      // On shorter displays let the heading scroll out while the cards remain visible.
-      const gap = window.innerHeight - panel.offsetHeight;
-      const top = Math.min(Math.max(102, gap / 2 + 42), gap - 12);
-      panelTop = top;
-      panel.style.setProperty("--step-top", top + "px");
-      measureTrack();
-      scheduleSteps();
-    }
-    listen(window, "scroll", scheduleSteps, { passive: true });
-    listen(window, "resize", resetSteps);
-    listen(mobileSteps, "change", resetSteps);
-    cleanup.push(() => cancelAnimationFrame(stepFrame));
-    const panelSize = new ResizeObserver(resetSteps);
-    panelSize.observe(panel);
-    panelSize.observe(track);
-    panelSize.observe(page);
-    const position = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        measureTrack();
-        scheduleSteps();
+    const autoplayObserver = new IntersectionObserver(([entry]) => {
+      clearInterval(autoplay);
+      autoplay = undefined;
+      if (entry.isIntersecting && !document.hidden) {
+        autoplay = window.setInterval(() => showCard((activeCard + 1) % tiles.children.length), 1500);
       }
+    }, { threshold: 0.35 });
+    autoplayObserver.observe(panel);
+    cleanup.push(() => { clearInterval(autoplay); autoplayObserver.disconnect(); });
+    listen(tiles, "scroll", () => {
+      activeCard = Math.round(tiles.scrollLeft / (tiles.clientWidth || 1));
+    }, { passive: true });
+
+    const controls = document.createElement("div");
+    controls.className = "gallery-dots";
+    panel.append(controls);
+    cleanup.push(() => controls.remove());
+    const labels = Array.from(tiles.children, card =>
+      card.querySelector("h3,strong").innerText.replace(/\s+/g, " "),
+    );
+    const dots = Array.from(tiles.children, (card, index) => {
+      const button = document.createElement("button");
+      const label = labels[index];
+      button.setAttribute("aria-label", "Show " + label);
+      controls.append(button);
+      listen(button, "click", () => {
+        tiles.scrollTo({
+          left: card.offsetLeft - (tiles.clientWidth - card.offsetWidth) / 2,
+          behavior: reduced.matches ? "instant" : "smooth",
+        });
+      });
+      return button;
     });
-    position.observe(track);
-    cleanup.push(() => position.disconnect());
-    cleanup.push(() => panelSize.disconnect());
-    resetSteps();
+    let lastActive = -1;
+    function updateDots() {
+      const active = Math.round(tiles.scrollLeft / (tiles.clientWidth || 1));
+      if (active === lastActive) return;
+      lastActive = active;
+      dots.forEach((dot, i) => dot.setAttribute("aria-pressed", String(i === active)));
+    }
+    listen(tiles, "scroll", updateDots, { passive: true });
+    const resize = new ResizeObserver(updateDots);
+    resize.observe(tiles);
+    cleanup.push(() => resize.disconnect());
+    updateDots();
   }
   const stage = $(".stage"),
     scene = $(".scene");

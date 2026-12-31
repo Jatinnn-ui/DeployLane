@@ -1,0 +1,883 @@
+<svg class="appliance" aria-hidden="true" viewBox="270 154 496 300" xmlns="http://www.w3.org/2000/svg">
+<defs>
+
+    <!-- Geometric background -->
+
+    <pattern id="dl-art-grid" width="80" height="104" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="var(--grid)" stroke-width=".72">
+        <path d="M0 0H80 M0 52H80 M0 104H80"/>
+        <path d="M0 0L80 104 M-40 0L40 104 M40 0L120 104"/>
+        <path d="M80 0L0 104 M40 0L-40 104 M120 0L40 104"/>
+      </g>
+    </pattern>
+
+    <radialGradient id="dl-art-grid-fade">
+      <stop offset="0%" stop-color="#fff"/>
+      <stop offset="55%" stop-color="#fff" stop-opacity=".9"/>
+      <stop offset="83%" stop-color="#fff" stop-opacity=".4"/>
+      <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+
+    <mask id="dl-art-grid-mask">
+      <ellipse
+        cx="520"
+        cy="338"
+        rx="530"
+        ry="350"
+        fill="url(#dl-art-grid-fade)"
+      />
+    </mask>
+
+    <!-- Pointer illumination affects grid strokes only. -->
+    <radialGradient id="dl-focus-fade">
+      <stop stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="dl-focus-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1040" height="680">
+      <circle class="dl-grid-lens" r="145" fill="url(#dl-focus-fade)"/>
+    </mask>
+
+    <!-- Glass card materials -->
+
+    <linearGradient id="dl-art-card-gradient" x1="0" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="var(--card-start)"/>
+      <stop offset=".46" stop-color="var(--card-mid)"/>
+      <stop offset="1" stop-color="var(--card-end)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-card-edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="var(--highlight)" stop-opacity=".8"/>
+      <stop offset=".45" stop-color="var(--card-border)"/>
+      <stop offset="1" stop-color="var(--card-border)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-accent-edge" x1="0" y1="0" x2="1" y2=".85">
+      <stop offset="0" stop-color="var(--card-accent)"/>
+      <stop offset=".45" stop-color="var(--card-border)"/>
+      <stop offset="1" stop-color="var(--card-accent)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-glass-reflection" x1="0" y1="0" x2=".7" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".035"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".009"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-glass-rim" x1="0" y1="0" x2=".2" y2="1">
+      <stop offset="0" stop-color="#fff"
+        style="stop-opacity:var(--card-reflection)"/>
+      <stop offset=".4" stop-color="#fff" stop-opacity=".015"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Hardware finishes. Blurs apply to the emitter copies only. -->
+    <filter id="dl-art-bloom" x="-25%" y="-60%" width="150%" height="220%">
+      <feGaussianBlur stdDeviation="2.1"/>
+    </filter>
+    <linearGradient id="dl-art-polish">
+      <stop stop-color="#000" stop-opacity=".26"/>
+      <stop offset=".22" stop-color="#fff" stop-opacity=".04"/>
+      <stop offset=".32" stop-color="#fff" stop-opacity=".25"/>
+      <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".82" stop-color="#000" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".05"/>
+    </linearGradient>
+    <linearGradient id="dl-art-recess" x2="0" y2="1">
+      <stop stop-color="#000" stop-opacity=".52"/>
+      <stop offset=".18" stop-color="#000" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dl-art-brush" width="128" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(8.5)">
+      <path d="M0 1H128M0 4.5H128M0 7H128" stroke="#fff" stroke-opacity=".035" stroke-width=".35"/>
+      <path d="M0 2.5H128M0 6H128" stroke="#000" stroke-opacity=".035" stroke-width=".35"/>
+    </pattern>
+    <path id="dl-art-strip" d="M343 270L547 301Q549 301 552 300L688 233" fill="none" pathLength="100"/>
+
+    <!-- Server materials -->
+
+    <linearGradient id="dl-art-server-front" x1="0" y1="0" x2=".12" y2="1">
+      <stop offset="0" stop-color="var(--front-a)"/>
+      <stop offset=".45" stop-color="var(--front-b)"/>
+      <stop offset="1" stop-color="var(--front-c)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-front-panel" x1=".1" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="var(--panel-a)"/>
+      <stop offset=".55" stop-color="var(--panel-b)"/>
+      <stop offset="1" stop-color="var(--panel-a)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-server-side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="var(--side-a)"/>
+      <stop offset=".22" stop-color="var(--side-b)"/>
+      <stop offset=".78" stop-color="var(--side-c)"/>
+      <stop offset="1" stop-color="var(--side-a)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-rail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="var(--rail-a)"/>
+      <stop offset=".18" stop-color="var(--rail-b)"/>
+      <stop offset=".37" stop-color="var(--rail-c)"/>
+      <stop offset=".65" stop-color="var(--rail-d)"/>
+      <stop offset="1" stop-color="var(--rail-e)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-rail-reverse" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="var(--rail-e)"/>
+      <stop offset=".3" stop-color="var(--rail-b)"/>
+      <stop offset=".48" stop-color="var(--rail-c)"/>
+      <stop offset=".75" stop-color="var(--rail-d)"/>
+      <stop offset="1" stop-color="var(--rail-a)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-lid" x1=".1" y1="0" x2=".82" y2="1">
+      <stop offset="0" stop-color="var(--lid-a)"/>
+      <stop offset=".36" stop-color="var(--lid-b)"/>
+      <stop offset=".74" stop-color="var(--lid-c)"/>
+      <stop offset="1" stop-color="var(--lid-b)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-lid-inset" x1="0" y1=".1" x2=".9" y2=".9">
+      <stop offset="0" stop-color="var(--inset-a)"/>
+      <stop offset=".55" stop-color="var(--inset-b)"/>
+      <stop offset="1" stop-color="var(--inset-c)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-lid-bevel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--lid-a)"/>
+      <stop offset=".35" stop-color="var(--lid-b)"/>
+      <stop offset=".8" stop-color="var(--front-b)"/>
+      <stop offset="1" stop-color="var(--edge)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-vent" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--vent-face)"/>
+      <stop offset=".5" stop-color="var(--vent-face)"/>
+      <stop offset="1" stop-color="var(--side-b)"/>
+    </linearGradient>
+
+    <!-- Platform materials -->
+
+    <linearGradient id="dl-art-platform-side" x1=".1" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="var(--platform-b)"/>
+      <stop offset=".46" stop-color="var(--platform-c)"/>
+      <stop offset="1" stop-color="var(--platform-side)"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-platform-top" x1=".15" y1="0" x2=".75" y2="1">
+      <stop offset="0" stop-color="var(--platform-a)"/>
+      <stop offset=".47" stop-color="var(--platform-b)"/>
+      <stop offset="1" stop-color="var(--platform-c)"/>
+    </linearGradient>
+
+    <radialGradient id="dl-art-platform-inner" cx=".42" cy=".32" r=".77">
+      <stop offset="0" stop-color="var(--platform-a)"/>
+      <stop offset=".65" stop-color="var(--platform-b)"/>
+      <stop offset="1" stop-color="var(--platform-c)"/>
+    </radialGradient>
+
+    <radialGradient id="dl-art-ground-shadow">
+      <stop offset="0" stop-color="#000" stop-opacity=".72"/>
+      <stop offset=".55" stop-color="#000" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Lime accents -->
+
+    <!-- Use one finish across all strokes, including the horizontal speed lines. -->
+    <linearGradient id="dl-art-lime-logo" gradientUnits="userSpaceOnUse" x1="75" y1="0" x2="98" y2="140">
+      <stop stop-color="var(--logo)"/>
+      <stop offset=".26" stop-color="var(--mark-highlight)"/>
+      <stop offset=".48" stop-color="var(--logo)"/>
+      <stop offset=".73" stop-color="var(--mark-shadow)"/>
+      <stop offset=".9" stop-color="var(--logo)"/>
+      <stop offset="1" stop-color="var(--mark-shadow)"/>
+    </linearGradient>
+    <linearGradient id="dl-mark-reflection" x1=".12" x2=".88" y1=".43" y2=".57">
+      <stop stop-color="var(--mark-sheen)" stop-opacity="0"/>
+      <stop offset=".2" stop-color="var(--mark-sheen)" stop-opacity=".08"/>
+      <stop offset=".36" stop-color="var(--mark-sheen)" stop-opacity=".32"/>
+      <stop offset=".5" stop-color="var(--mark-sheen)" stop-opacity=".58"/>
+      <stop offset=".64" stop-color="var(--mark-sheen)" stop-opacity=".32"/>
+      <stop offset=".8" stop-color="var(--mark-sheen)" stop-opacity=".08"/>
+      <stop offset="1" stop-color="var(--mark-sheen)" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="dl-art-lime-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9bd500"/>
+      <stop offset=".25" stop-color="var(--lime)"/>
+      <stop offset=".65" stop-color="var(--lime-bright)"/>
+      <stop offset="1" stop-color="#a6e900"/>
+    </linearGradient>
+
+    <radialGradient id="dl-art-node-glow">
+      <stop offset="0" stop-color="#daff77" stop-opacity=".94"/>
+      <stop offset=".3" stop-color="#b8f800" stop-opacity=".65"/>
+      <stop offset=".65" stop-color="#a6ed00" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#a6ed00" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Soft physical shadows -->
+
+    <filter id="dl-art-server-shadow" color-interpolation-filters="sRGB" x="-35%" y="-40%" width="170%" height="200%">
+      <feDropShadow
+        dx="0"
+        dy="10"
+        stdDeviation="9"
+        flood-color="#000"
+        flood-opacity=".28"
+      />
+    </filter>
+
+    <filter id="dl-art-soft-shadow" x="-50%" y="-150%" width="200%" height="400%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+
+    <!-- Reusable chevron logo -->
+
+    <g id="dl-art-logo" transform="translate(4 -7) scale(.44 .4)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="13" d="M33 47h18 M33 97h18"/>
+      <path stroke-width="15" d="M8 72h43"/>
+      <path stroke-width="13" d="M64 58l11 11q3 3 0 6L63 87"/>
+      <path stroke-width="20" d="M70 33l31 30q9 9 0 18L70 111"/>
+      <path stroke-width="29" d="M110 19l36 36q17 17 0 34l-36 36"/>
+    </g>
+    <mask id="dl-mark-mask" maskUnits="userSpaceOnUse" x="0" y="-8" width="82" height="60">
+      <use href="#dl-art-logo" stroke="white"/>
+    </mask>
+
+    <g id="dl-art-lid-screw">
+      <circle r="4.25" fill="#101611" stroke="var(--highlight)" stroke-width=".95"/>
+      <circle r="3.35" fill="#a4afa7" stroke="var(--rail-a)" stroke-width=".65"/>
+      <path d="M-3 0A3 3 0 0 1 3 0" fill="none" stroke="#fff" stroke-opacity=".52" stroke-width=".85"/>
+      <path d="M-1.65 .6L1.65-.6" stroke="#101611" stroke-width="1.55" stroke-linecap="round"/>
+    </g>
+
+    <g id="dl-art-screw">
+      <circle r="2.2" fill="var(--edge)"/>
+      <circle
+        r="1.6"
+        fill="var(--vent-screw)"
+        stroke="var(--fine-edge)"
+        stroke-width=".45"
+      />
+      <path d="M-.9 .7L.9-.7"
+        stroke="var(--edge)"
+        stroke-width=".7"/>
+    </g>
+
+    <!-- Drive bays -->
+
+    <g id="dl-art-drive">
+      <rect
+        x="3"
+        y="4"
+        width="90"
+        height="18"
+        rx="2.3"
+        fill="url(#dl-art-vent)"
+        stroke="var(--vent-border)"
+        stroke-width=".85"
+      />
+
+      <path d="M8 9H75M8 12H75M8 15H75M8 18H75" stroke="var(--highlight)" opacity=".25" stroke-width=".55"/>
+      <g fill="none" stroke="var(--vent-line)" stroke-width=".95">
+        <path d="M8 8H75"/>
+        <path d="M8 11H75"/>
+        <path d="M8 14H75"/>
+        <path d="M8 17H75"/>
+      </g>
+
+      <circle
+        cx="82"
+        cy="13"
+        r="2.4"
+        fill="var(--vent-screw)"
+        stroke="var(--vent-line)"
+        stroke-width=".5"
+      />
+
+      <path d="M4 21V5H92" fill="none" stroke="#000" opacity=".35"/>
+      <path d="M81 14l2-2" stroke="var(--edge)" stroke-width=".75"/>
+      <circle
+        class="activity" style="animation-delay:var(--bay-phase, 0s)"
+        cx="89"
+        cy="11"
+        r="1.3"
+        fill="var(--lime)"
+      />
+    </g>
+
+
+
+
+
+  </defs><!-- Platform ground shadow -->
+
+  <ellipse
+    cx="518"
+    cy="424"
+    rx="262"
+    ry="65"
+    fill="url(#dl-art-ground-shadow)"
+    style="opacity:var(--floor-shadow)"
+  />
+
+  <ellipse
+    cx="518"
+    cy="424"
+    rx="202"
+    ry="28"
+    fill="#10160e"
+    opacity=".14"
+    filter="url(#dl-art-soft-shadow)"
+  />
+
+  <g >
+  <!-- Circular 3D platform -->
+
+  <g id="dl-art-platform">
+
+    <path
+      d="M289 370
+         C289 334 391 306 518 306
+         C645 306 747 334 747 370
+         L747 388
+         C747 424 645 452 518 452
+         C391 452 289 424 289 388Z"
+      fill="url(#dl-art-platform-side)"
+      stroke="var(--edge)"
+      stroke-width=".85"
+    />
+
+    <path
+      d="M289 380
+         C289 416 391 444 518 444
+         C645 444 747 416 747 380"
+      fill="none"
+      stroke="var(--edge)"
+      stroke-width="1.8"
+      opacity=".8"
+    />
+
+    <ellipse
+      cx="518"
+      cy="370"
+      rx="229"
+      ry="64"
+      fill="url(#dl-art-platform-top)"
+      stroke="var(--platform-edge)"
+      stroke-width=".85"
+    />
+
+    <ellipse
+      cx="518"
+      cy="367"
+      rx="218"
+      ry="59"
+      fill="var(--platform-c)"
+      stroke="var(--fine-edge)"
+      stroke-width=".65"
+    />
+
+    <ellipse
+      cx="518"
+      cy="363"
+      rx="205"
+      ry="55"
+      fill="url(#dl-art-platform-inner)"
+      stroke="var(--highlight)"
+      stroke-width=".7"
+    />
+
+    <path
+      d="M313 363
+         C313 393 405 418 518 418
+         C631 418 723 393 723 363"
+      fill="none"
+      stroke="var(--lime-muted)"
+      stroke-width=".95"
+      opacity=".62"
+    />
+
+    <path
+      d="M300 374
+         C309 405 405 428 518 428
+         C631 428 727 405 736 374"
+      fill="none"
+      stroke="var(--platform-edge)"
+      stroke-width=".7"
+      opacity=".7"
+    />
+
+    <!-- Closed rim behind the chassis. Opposite glints keep motion visible on the front arc. -->
+    <g fill="none">
+      <ellipse cx="518" cy="373" rx="228" ry="64" stroke="var(--lime)"
+        stroke-width="4" opacity=".44" filter="url(#dl-art-bloom)"/>
+      <ellipse class="server-seam-core" cx="518" cy="373" rx="228" ry="64"
+        stroke="url(#dl-art-lime-line)" stroke-width="2.1"/>
+      <ellipse class="server-platform-rim" cx="518" cy="373" rx="228" ry="64"
+        stroke="var(--lime-bright)" stroke-width=".65" opacity=".55"/>
+      <g class="dl-rim-sweep" stroke-linecap="round">
+        <ellipse cx="518" cy="373" rx="228" ry="64" pathLength="100"
+          stroke="var(--lime-bright)" stroke-width="3.4" stroke-dasharray="12 38"/>
+        <ellipse cx="518" cy="373" rx="228" ry="64" pathLength="100"
+          stroke="#f7ffce" stroke-width="1.8" stroke-dasharray="8 42" stroke-dashoffset="-2"/>
+      </g>
+    </g>
+
+    <ellipse
+      cx="515"
+      cy="368"
+      rx="170"
+      ry="34"
+      fill="#000"
+      filter="url(#dl-art-soft-shadow)"
+      style="opacity:var(--floor-shadow)"
+    />
+
+  </g>
+
+  <path d="M347 361L539 388 687 322V340L548 410 346 381Z"
+    fill="#000" style="opacity:var(--floor-shadow)" filter="url(#dl-art-bloom)"/>
+  <!-- Main server -->
+
+  <g id="dl-art-server" filter="url(#dl-art-server-shadow)">
+
+    <!-- Chassis body -->
+
+    <path
+      d="M342 240L488 174
+         Q497 170 510 172L683 205
+         L688 328Q688 340 679 345
+         L557 404Q549 409 534 407
+         L353 381Q342 379 342 368Z"
+      fill="var(--edge)"
+      stroke="var(--edge)"
+      stroke-width="1.5"
+    />
+
+    <!-- Front face -->
+
+    <path
+      d="M343 241L548 271 548 397
+         Q548 408 536 406L356 380
+         Q343 378 343 367Z"
+      fill="url(#dl-art-server-front)"
+      stroke="var(--edge)"
+      stroke-width=".9"
+    />
+
+    <!-- Right face -->
+
+    <path
+      d="M547 270L686 204 687 330
+         Q687 340 678 345L556 404
+         Q547 409 547 398Z"
+      fill="url(#dl-art-server-side)"
+      stroke="var(--edge)"
+      stroke-width=".9"
+    />
+
+    <!-- Recessed front panel -->
+
+    <path
+      d="M368 274L521 296 521 389 368 367Z"
+      fill="url(#dl-art-front-panel)"
+      stroke="var(--edge)"
+      stroke-width="1.25"
+    />
+
+    <path
+      d="M371 279L518 300"
+      fill="none"
+      stroke="var(--fine-edge)"
+      stroke-width=".9"
+      opacity=".78"
+    />
+
+    <!-- The panel lip and both returns share the front face's perspective. -->
+    <g transform="matrix(1 .144 0 1 368 274)">
+      <rect width="153" height="93" fill="url(#dl-art-recess)"/>
+      <path d="M0 3H150V89Q150 93 146 93H8Q4 93 4 89V3"
+        fill="none" stroke="#000" stroke-width="2" opacity=".24"/>
+      <path d="M3 93H147V97H3Z" fill="url(#dl-art-recess)" opacity=".65"/>
+      <path d="M5 89Q5 94 10 94H140Q144 94 144 90" fill="none"
+        stroke="var(--highlight)" opacity=".44" stroke-width=".8"/>
+    </g>
+    <!-- Front ventilation slot -->
+
+    <path
+      d="M378 287L511 306"
+      stroke="var(--vent-body)"
+      stroke-width="4.8"
+      fill="none"
+    />
+
+    <path
+      d="M378 285L511 304"
+      stroke="var(--fine-edge)"
+      stroke-width=".8"
+      fill="none"
+    />
+
+    <path
+      d="M378 292L511 311"
+      stroke="var(--fine-edge)"
+      stroke-width=".6"
+      fill="none"
+      opacity=".55"
+    />
+
+    <!-- Side drive bays -->
+
+    <g transform="matrix(1 -.475 0 1 573 299)">
+      <rect
+        width="96"
+        height="68"
+        rx="3"
+        fill="var(--vent-body)"
+        stroke="var(--vent-border)"
+        stroke-width=".9"
+      />
+
+      <use href="#dl-art-drive"/>
+      <use href="#dl-art-drive" y="21" style="--bay-phase:-1.85s"/>
+      <use href="#dl-art-drive" y="42" style="--bay-phase:-3.2s"/>
+    </g>
+
+    <!-- Left chassis rail -->
+
+    <path
+      d="M340 242Q340 234 348 232
+         L366 235Q373 236 373 245
+         L373 374Q373 381 361 381Q340 380 340 368Z"
+      fill="url(#dl-art-rail)"
+    />
+
+    <path
+      d="M344 247L344 366Q344 373 350 375"
+      fill="none"
+      stroke="var(--highlight)"
+      stroke-width="1.1"
+      opacity=".52"
+    />
+
+    <path
+      d="M369 245V371Q369 378 364 379"
+      fill="none"
+      stroke="var(--edge)"
+      stroke-width="1.5"
+    />
+
+    <!-- Front right rail -->
+
+    <path
+      d="M512 257L545 262Q554 264 554 274
+         L554 395Q554 405 544 407
+         L520 404Q512 403 512 395Z"
+      fill="url(#dl-art-rail)"
+    />
+
+    <path
+      d="M517 267V394Q517 400 522 401"
+      fill="none"
+      stroke="var(--highlight)"
+      stroke-width="1.1"
+      opacity=".55"
+    />
+
+    <path
+      d="M538 272V403"
+      fill="none"
+      stroke="var(--edge)"
+      stroke-width="1.4"
+    />
+
+    <!-- Right corner rail -->
+
+    <path
+      d="M548 270Q548 261 557 257
+         L571 251 571 394 557 402
+         Q548 406 548 397Z"
+      fill="url(#dl-art-rail-reverse)"
+    />
+
+    <path
+      d="M555 272V396"
+      fill="none"
+      stroke="var(--highlight)"
+      stroke-width="1"
+      opacity=".45"
+    />
+
+    <path
+      d="M568 266V392"
+      fill="none"
+      stroke="var(--edge)"
+      stroke-width="1.25"
+    />
+
+    <!-- Rear right rail -->
+
+    <path
+      d="M670 208L682 202Q691 200 692 210
+         L692 328Q692 337 682 342L672 347Z"
+      fill="url(#dl-art-rail-reverse)"
+    />
+
+    <path
+      d="M685 210V333"
+      fill="none"
+      stroke="var(--highlight)"
+      stroke-width="1.1"
+      opacity=".42"
+    />
+
+    <g fill="url(#dl-art-polish)" opacity=".68">
+      <path d="M340 244L373 248V374Q373 381 361 381Q340 380 340 368Z"/>
+      <path d="M512 264L548 268V406L544 407L520 404Q512 403 512 395Z"/>
+      <path d="M549 270L571 258V394L550 403Z"/>
+      <path d="M671 220L691 210V327Q691 336 681 341L672 346Z"/>
+    </g>
+    <path class="dl-rail-reflection" d="M351 279V370Q351 375 355 376M524 307V395Q524 399 528 400M556 306V395M678 247V337"
+      fill="none" stroke="#fff" stroke-linecap="round" stroke-width="1.2" opacity=".12"/>
+    <!-- Fasteners -->
+
+    <use href="#dl-art-screw" x="355" y="291"/>
+    <use href="#dl-art-screw" x="355" y="353"/>
+    <use href="#dl-art-screw" x="530" y="317"/>
+    <use href="#dl-art-screw" x="530" y="382"/>
+
+    <!-- Front brand mark -->
+
+    <g transform="matrix(1.08 .155 0 1 386 303)">
+      <g class="dl-logo-light" stroke="var(--logo)">
+        <use href="#dl-art-logo" opacity=".23" filter="url(#dl-art-bloom)"/>
+        <use href="#dl-art-logo" stroke="url(#dl-art-lime-logo)"/>
+        <g mask="url(#dl-mark-mask)" stroke="none">
+          <rect class="mark-sheen" x="-76" y="-8" width="76" height="60" fill="url(#dl-mark-reflection)"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- Centre the original LED between the fasteners at 317 and 382. -->
+    <g transform="translate(530 349.5)">
+      <circle r="11" fill="url(#dl-art-node-glow)" opacity=".65"/>
+      <g class="dl-power-light">
+        <circle r="6.5" fill="var(--lime)" opacity=".52" filter="url(#dl-art-bloom)"/>
+        <circle r="3.9" fill="var(--lime)"/>
+        <circle r="2.6" fill="#ecffab"/>
+      </g>
+    </g>
+
+    <!-- Upper chassis -->
+
+    <path
+      d="M342 232L489 166 686 195 687 233
+         L550 303 343 272Z"
+      fill="var(--edge)"
+    />
+
+    <path
+      d="M344 235L549 263 549 299 344 269Z"
+      fill="url(#dl-art-lid-bevel)"
+    />
+
+    <path
+      d="M549 263L687 198 687 232 549 299Z"
+      fill="url(#dl-art-server-side)"
+    />
+
+    <path
+      d="M345 235L368 239 368 272 345 269Z"
+      fill="url(#dl-art-rail)"
+    />
+
+    <path
+      d="M513 259L546 263 546 299 513 294Z"
+      fill="url(#dl-art-rail)"
+    />
+
+    <path
+      d="M550 262L570 253 570 289 550 299Z"
+      fill="url(#dl-art-rail-reverse)"
+    />
+
+    <path
+      d="M672 205L687 198 687 232 672 239Z"
+      fill="url(#dl-art-rail-reverse)"
+    />
+
+    <!-- Lid seam -->
+
+    <path
+      d="M349 252L548 281 682 216"
+      fill="none"
+      stroke="var(--edge)"
+      stroke-width="2.2"
+    />
+
+    <path
+      d="M350 253L548 282 682 217"
+      fill="none"
+      stroke="var(--fine-edge)"
+      stroke-width=".7"
+      opacity=".72"
+    />
+
+    <g stroke="var(--lime)" filter="url(#dl-art-bloom)">
+      <use href="#dl-art-strip" stroke-width="6" opacity=".38"/>
+      <use href="#dl-art-strip" y="5" stroke-width="4" opacity=".12"/>
+    </g>
+    <!-- Lime chassis strip -->
+
+    <path
+      d="M343 270L547 301
+         Q549 301 552 300L688 233"
+      fill="none"
+      stroke="var(--lime-muted)"
+      stroke-width="3.8"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+    />
+
+    <path
+      d="M343 269.8L547 300.8
+         Q549 300.8 552 299.8L688 232.8"
+      fill="none"
+      class="server-seam-core" stroke="url(#dl-art-lime-line)"
+      stroke-width="2.6"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+    />
+
+    <path
+      d="M344 269.3L547 300.3 551 299.3 687 232.3"
+      fill="none"
+      stroke="#e8ff83"
+      stroke-width=".65"
+      opacity=".8"
+    />
+
+    <use class="dl-strip-glint" href="#dl-art-strip" stroke="#f7ffce" stroke-width="1.7"
+      stroke-linecap="round" stroke-dasharray="9 110" opacity="0"/>
+    <!-- Top bevel -->
+
+    <path
+      d="M355 225L477 166
+         Q489 160 504 162L665 186
+         Q681 188 681 195
+         L681 202Q681 207 670 212
+         L555 268Q546 273 531 270
+         L360 244Q350 242 350 236
+         L350 231Q350 228 355 225Z"
+      fill="url(#dl-art-lid-bevel)"
+      stroke="var(--edge)"
+      stroke-width=".8"
+    />
+
+    <!-- Top plate -->
+
+    <path
+      d="M357 222L476 165
+         Q488 159 503 161L665 185
+         Q688 189 671 199L552 257
+         Q542 262 529 260L363 235
+         Q344 232 357 222Z"
+      fill="url(#dl-art-lid)"
+      stroke="var(--fine-edge)"
+      stroke-width=".9"
+    />
+
+    <path
+      d="M365 223L480 168
+         Q490 163 504 165L660 188
+         Q676 190 664 197L550 253
+         Q541 258 530 256L366 232
+         Q354 230 365 223Z"
+      fill="none"
+      stroke="var(--highlight)"
+      stroke-width=".85"
+      opacity=".58"
+    />
+
+    <!-- Recessed top panel -->
+
+    <path
+      d="M380 221L484 172
+         Q492 168 504 170L646 191
+         Q661 193 650 199L546 249
+         Q538 253 527 251L383 230
+         Q369 228 380 221Z"
+      fill="var(--edge)"
+      stroke="var(--fine-edge)"
+      stroke-width=".85"
+    />
+
+    <path
+      d="M388 221L486 175
+         Q493 172 503 173L638 193
+         Q649 195 641 199L543 246
+         Q536 249 527 247L391 227
+         Q380 225 388 221Z"
+      fill="url(#dl-art-lid-inset)"
+      stroke="var(--fine-edge)"
+      stroke-width=".9"
+    />
+
+    <path
+      d="M387 222L486 175
+         Q493 172 503 173L638 193"
+      fill="none"
+      stroke="var(--edge)"
+      stroke-width=".75"
+      opacity=".8"
+    />
+
+    <path
+      d="M358 223L476 165
+         Q488 159 503 161L659 184"
+      fill="none"
+      stroke="var(--highlight)"
+      stroke-width=".9"
+      opacity=".65"
+    />
+
+    <path
+      d="M364 235L529 260
+         Q542 262 552 257L670 199"
+      fill="none"
+      stroke="var(--highlight)"
+      stroke-width="1"
+      opacity=".48"
+    />
+
+    <path d="M357 222L476 165Q488 159 503 161L665 185Q688 189 671 199L552 257Q542 262 529 260L363 235Q344 232 357 222Z"
+      fill="url(#dl-art-brush)"/>
+    <path class="dl-lid-reflection" d="M365 235L529 260Q542 262 552 257L668 200"
+      fill="none" stroke="#fff" stroke-width=".85" opacity=".22"/>
+    <!-- Four flush fasteners, foreshortened on the lid plane. -->
+    <use href="#dl-art-lid-screw" transform="matrix(1 .15 -.76 .38 360 228.5)"/>
+    <use href="#dl-art-lid-screw" transform="matrix(1 .15 -.76 .38 493 164)"/>
+    <use href="#dl-art-lid-screw" transform="matrix(1 .15 -.76 .38 668 192)"/>
+    <use href="#dl-art-lid-screw" transform="matrix(1 .15 -.76 .38 540 257)"/>
+
+    <!-- Perspective logo -->
+
+    <g transform="matrix(1.19 .174 -.80 .68 486 188)">
+      <g class="dl-logo-light" stroke="var(--logo)">
+        <use href="#dl-art-logo" opacity=".23" filter="url(#dl-art-bloom)"/>
+        <use href="#dl-art-logo" stroke="url(#dl-art-lime-logo)"/>
+        <g mask="url(#dl-mark-mask)" stroke="none">
+          <rect class="mark-sheen" x="-76" y="-8" width="76" height="60" fill="url(#dl-mark-reflection)"/>
+        </g>
+      </g>
+    </g>
+
+  </g>
+
+  </g>
+
+  </svg>
+

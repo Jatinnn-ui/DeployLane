@@ -762,15 +762,14 @@ void main() {
     if (uLightTheme == 1) {
         tint = mix(vec3(150,205,26), vec3(113,197,49), clamp((t-.24)/.24,0.,1.));
         tint = mix(tint, vec3(8,187,167), clamp((t-.48)/.30,0.,1.));
-        o = vec4(al - luminance * (1. - tint / 255.), al);
     } else {
         tint = mix(vec3(192,250,40), vec3(118,237,67), clamp((t-.24)/.21,0.,1.));
         tint = mix(tint, vec3(19,223,187), clamp((t-.45)/.23,0.,1.));
         tint = mix(tint, vec3(59,229,206), clamp((t-.68)/.14,0.,1.));
-        o = vec4(luminance * tint / 255., al);
     }
-    // The hero sits on a solid theme background. Fold both mask ramps
-    // and screen/multiply into the final output to avoid intermediate surfaces.
+    float coverage = luminance;
+    // CSS paints the background in the same frame as the text. Only
+    // composite the light here: worker frames can arrive before or after CSS.
     if (uDesktopHero == 1) {
         bool light = uLightTheme == 1;
         vec2 slope = vec2(.965925826, .258819045) * uBuf;
@@ -780,10 +779,9 @@ void main() {
         ramp = mix(ramp,15.,clamp((pos-.37)/.23,0.,1.));
         ramp = mix(ramp,12.,clamp((pos-.60)/.40,0.,1.));
         float fade = min(1., min((1.-uv.y)/(light ? .22 : .20), uv.y/(light ? .24 : .23)));
-        vec3 bg = (light ? vec3(248,248,241) : vec3(9,11,12)) / 255.;
-        vec3 blended = light ? bg * o.rgb : bg + (1.-bg) * o.rgb;
-        o = vec4(mix(bg, blended, fade * ramp / 15. * (light ? .62 : .39)), 1.);
+        coverage *= fade * ramp / 15. * (light ? .62 : .39);
     }
+    o = vec4(coverage * tint / 255., coverage);
 }
 `;
 
@@ -1192,6 +1190,8 @@ export function createFlow(
   const initGL = (): boolean => {
     linked = false;
     gl = canvas.getContext("webgl2", {
+      // Keep the animated CSS poster when software rendering would stall page paints.
+      failIfMajorPerformanceCaveat: true,
       alpha: true,
       antialias: false,
       depth: false,
@@ -1861,7 +1861,8 @@ export function createFlow(
       lastTick = -1;
       lastDrawAt = 0;
     }
-    const repaint = switched || resized || view.palette !== next.palette || view.compact !== next.compact;
+    const paletteChanged = view.palette !== next.palette;
+    const repaint = switched || resized || view.compact !== next.compact;
     const entering = !visible && next.visible;
     view = next;
     W = next.width;
@@ -1876,6 +1877,8 @@ export function createFlow(
       lastDrawAt = 0;
       raf = 0;
     }
+    // A palette change only needs a new tint on the next scheduled frame.
+    if (paletteChanged && !repaint && !entering) wake();
     if (repaint || entering) {
       fullField = true;
       if (repaint && linked && !lost) draw();

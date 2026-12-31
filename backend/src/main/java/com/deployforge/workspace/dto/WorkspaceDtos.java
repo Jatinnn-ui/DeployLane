@@ -46,4 +46,33 @@ public final class WorkspaceDtos {
     public record UpdateMemberRoleRequest(@NotNull WorkspaceRole role) {}
 
     public record MemberListResponse(List<WorkspaceMemberResponse> members) {}
+
+    // ================================================================ Invitations
+
+    public record CreateInvitationRequest(
+            @Size(max = 320) String email,
+            @Size(max = 100) String githubUsername,
+            @NotNull WorkspaceRole role) {}
+
+    /**
+     * An invitation as shown to the inviter. {@code inviteUrl} is the shareable link; there is no
+     * email delivery, so the inviter copies and sends it themselves.
+     */
+    public record InvitationResponse(
+            UUID id,
+            String email,
+            String githubUsername,
+            WorkspaceRole role,
+            String status,
+            String inviteUrl,
+            Instant expiresAt,
+            Instant createdAt) {}
+
+    /** What an invitee sees on the accept page before joining. */
+    public record InvitationPreview(
+            String workspaceName,
+            WorkspaceRole role,
+            String status,
+            boolean acceptable,
+            boolean alreadyMember) {}
 }

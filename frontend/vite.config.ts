@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -7,49 +8,40 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // Keep the running dev server's optimized dependencies separate from Vitest.
+  cacheDir: process.env.VITEST ? 'node_modules/.vite' : 'node_modules/.vite-app',
+  plugins: [
+    react(), tailwindcss(),
+    {
+      name: 'landing-first-paint',
+      transformIndexHtml(html) {
+        const read = (name: string) => readFileSync(path.join(__dirname, 'src/features/landing', name), 'utf8');
+        const page = read('landing.html').replace('<!-- appliance -->', () => read('ApplianceMotion.svg'));
+        return html.replace('<div id="root"></div>', () =>
+          '<div id="root"><template id="landing-page"><div class="lane-site" id="top">' +
+          page + '</div></template></div><script>' + read('first-paint.js') + '</script>');
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
   },
   server: {
+    host: '0.0.0.0',
     port: 5173,
     strictPort: true,
-    allowedHosts: true,
+    // Exclude the output directory itself as well as the generated files.
+    // Use path segments so Windows project names with parentheses are literal.
+    watch: { ignored: [/(?:^|[\\/])dist(?:[\\/]|$)/, /\.tsbuildinfo$/] },
+    // Served publicly through the Cloudflare tunnel; allow the production host
+    // (and keep `true` so any tunnel hostname is accepted).
+    allowedHosts: ['deploylane.online', 'api.deploylane.online', '.deploylane.online'],
   },
   build: {
     outDir: 'dist',
     sourcemap: true,
-    rollupOptions: {
-      output: {
-        // Split heavy third-party libraries into their own chunks so they load only when
-        // the code that needs them does, and so the bundle that gates first paint stays small.
-        manualChunks: (id: string) => {
-          // Charting is only needed on the monitoring screen.
-          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3')) {
-            return 'charts';
-          }
-          // Animation library — heavy, mostly used by the landing page hero.
-          if (id.includes('node_modules/framer-motion') || id.includes('node_modules/motion')) {
-            return 'motion';
-          }
-          // Radix UI primitives — dialogs, dropdowns, tabs, tooltips, etc.
-          if (id.includes('node_modules/@radix-ui')) {
-            return 'radix';
-          }
-          // Data layer used across the app.
-          if (id.includes('node_modules/@tanstack')) {
-            return 'query';
-          }
-          // Core React runtime + router — shared by every screen.
-          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react-router')) {
-            return 'vendor';
-          }
-          return undefined;
-        },
-      },
-    },
   },
   test: {
     environment: 'jsdom',

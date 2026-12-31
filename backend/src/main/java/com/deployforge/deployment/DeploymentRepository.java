@@ -33,6 +33,25 @@ public interface DeploymentRepository extends JpaRepository<Deployment, UUID> {
 
     long countByProjectIdAndStatus(UUID projectId, DeploymentStatus status);
 
+    /**
+     * In-flight deployments across a whole workspace, used by the per-workspace concurrency quota.
+     * "In flight" means anything not in a terminal state (READY/FAILED/CANCELLED/STOPPED), i.e. it is
+     * occupying a worker or about to. Deployment has no workspace column, so this joins through the
+     * project that owns it.
+     */
+    @Query(
+            """
+            select count(d) from Deployment d, com.deployforge.project.Project p
+            where d.projectId = p.id
+              and p.workspaceId = :workspaceId
+              and d.status not in (com.deployforge.deployment.DeploymentStatus.READY,
+                                   com.deployforge.deployment.DeploymentStatus.FAILED,
+                                   com.deployforge.deployment.DeploymentStatus.CANCELLED,
+                                   com.deployforge.deployment.DeploymentStatus.STOPPED,
+                                   com.deployforge.deployment.DeploymentStatus.PENDING_APPROVAL)
+            """)
+    long countActiveByWorkspaceId(@Param("workspaceId") UUID workspaceId);
+
     /** Highest deployment number in a project; used to allocate the next one. */
     @Query("select coalesce(max(d.deploymentNumber), 0) from Deployment d where d.projectId = :projectId")
     int findMaxDeploymentNumber(@Param("projectId") UUID projectId);
@@ -74,7 +93,8 @@ public interface DeploymentRepository extends JpaRepository<Deployment, UUID> {
             where d.status not in (com.deployforge.deployment.DeploymentStatus.READY,
                                    com.deployforge.deployment.DeploymentStatus.FAILED,
                                    com.deployforge.deployment.DeploymentStatus.CANCELLED,
-                                   com.deployforge.deployment.DeploymentStatus.STOPPED)
+                                   com.deployforge.deployment.DeploymentStatus.STOPPED,
+                                   com.deployforge.deployment.DeploymentStatus.PENDING_APPROVAL)
             """)
     List<Deployment> findAllActive();
 

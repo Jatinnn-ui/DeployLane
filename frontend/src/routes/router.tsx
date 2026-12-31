@@ -1,22 +1,16 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { AppShell } from '@/components/layout/AppShell';
-import { ProjectLayout } from '@/components/layout/ProjectLayout';
 import { AppLoader } from '@/components/ui/app-loader';
-import { Spinner } from '@/components/ui/feedback';
-import { LandingPage } from '@/features/landing/LandingPage';
+
 import { useAuthStore } from '@/stores/auth-store';
 
-/**
- * Route-level code splitting.
- *
- * Every authenticated page and the heavy marketing sub-pages are loaded on demand with
- * {@link lazy}, so the initial bundle only carries the landing page and the shell. The
- * monitoring page pulls in Recharts, which is large — keeping it lazy means it is never
- * downloaded until someone actually opens a chart. LandingPage stays eager because it is
- * the first paint for most visitors.
- */
+// The direct homepage entry uses the pre-rendered document.
+const LandingPage = lazy(() => import('@/features/landing/LandingPage').then(m => ({ default: m.LandingPage })));
+const AppShell = lazy(() => import('@/components/layout/AppShell').then(m => ({ default: m.AppShell })));
+const ProjectLayout = lazy(() => import('@/components/layout/ProjectLayout').then(m => ({ default: m.ProjectLayout })));
+const ReferralLanding = lazy(() => import('@/features/auth/ReferralLanding').then(m => ({ default: m.ReferralLanding })));
 const LoginPage = lazy(() => import('@/features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
+const InviteAccept = lazy(() => import('@/features/auth/InviteAccept').then((m) => ({ default: m.InviteAccept })));
 const PricingPage = lazy(() => import('@/features/landing/PricingPage').then((m) => ({ default: m.PricingPage })));
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const ProjectsListPage = lazy(() => import('@/features/projects/ProjectsListPage').then((m) => ({ default: m.ProjectsListPage })));
@@ -35,15 +29,6 @@ const AiPage = lazy(() => import('@/features/ai/AiPage').then((m) => ({ default:
 const WorkspaceMembersPage = lazy(() => import('@/features/workspace/WorkspacePages').then((m) => ({ default: m.WorkspaceMembersPage })));
 const WorkspaceSettingsPage = lazy(() => import('@/features/workspace/WorkspacePages').then((m) => ({ default: m.WorkspaceSettingsPage })));
 const NotFoundPage = lazy(() => import('@/features/errors/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
-
-/** Lightweight fallback shown while a lazy route chunk downloads. */
-function RouteFallback() {
-  return (
-    <div className="flex min-h-[40vh] items-center justify-center">
-      <Spinner className="h-5 w-5" />
-    </div>
-  );
-}
 
 /**
  * Route guard.
@@ -64,10 +49,12 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 export function AppRoutes() {
   return (
-    <Suspense fallback={<RouteFallback />}>
+    <Suspense fallback={<AppLoader />}>
       <Routes>
         {/* Public marketing page. The product itself stays behind RequireAuth below. */}
         <Route path="/" element={<LandingPage />} />
+        <Route path="/r/:code" element={<ReferralLanding />} />
+        <Route path="/invite/:token" element={<InviteAccept />} />
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/login" element={<LoginPage />} />
 

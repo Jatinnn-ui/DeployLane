@@ -1,54 +1,53 @@
 import { GitBranch, GitCommitHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
-import { DeploymentStatusIndicator } from '@/components/DeploymentStatusBadge';
+import { DeploymentStatusBadge } from '@/components/DeploymentStatusBadge';
 import { formatDuration, humanizeEnum, relativeTime, truncate } from '@/lib/utils';
 import type { DeploymentSummary } from '@/types/api';
 
 /** One row of deployment history. Dense on purpose: this list is scanned, not read. */
-export function DeploymentRow({ deployment }: { deployment: DeploymentSummary }) {
+export function DeploymentRow({
+  deployment,
+  showDetails = false,
+}: {
+  deployment: DeploymentSummary;
+  showDetails?: boolean;
+}) {
   return (
     <li>
-      <Link
-        to={`/deployments/${deployment.id}`}
-        className="flex items-center gap-2.5 px-3 py-3 transition-colors hover:bg-surface-hover sm:gap-4 sm:px-4"
-      >
-        <div className="w-12 shrink-0">
-          <span className="font-mono text-[13px] tabular-nums text-content-primary">
-            #{deployment.deploymentNumber}
-          </span>
+      <Link to={`/deployments/${deployment.id}`} className="deployment-entry">
+        <div className="deployment-label">
+          <b>#{deployment.deploymentNumber}</b>
+          <DeploymentStatusBadge status={deployment.status} />
+          {deployment.promoted && <Badge tone="success">Live</Badge>}
         </div>
-
-        <div className="w-auto shrink-0 sm:w-36">
-          <DeploymentStatusIndicator status={deployment.status} />
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-[12px] text-content-secondary">
-              <GitBranch className="h-3 w-3 shrink-0" aria-hidden="true" />
-              {deployment.branch}
-            </span>
-            {deployment.shortCommitSha ? (
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-content-muted">
-                <GitCommitHorizontal className="h-3 w-3" aria-hidden="true" />
-                {deployment.shortCommitSha}
-              </span>
-            ) : null}
-            {deployment.promoted ? <Badge tone="success">live</Badge> : null}
-          </div>
-          <p className="mt-0.5 truncate text-[12px] text-content-muted">
+        <div className="deployment-commit">
+          <p>
             {deployment.status === 'FAILED' && deployment.failureMessage
               ? truncate(deployment.failureMessage, 90)
-              : (truncate(deployment.commitMessage, 90) || humanizeEnum(deployment.triggerType))}
+              : truncate(deployment.commitMessage, 90) || humanizeEnum(deployment.triggerType)}
           </p>
+          <div>
+            <GitBranch size={13} />
+            <span>{deployment.branch}</span>
+            {deployment.shortCommitSha && (
+              <>
+                <GitCommitHorizontal size={14} />
+                <code>{deployment.shortCommitSha}</code>
+              </>
+            )}
+          </div>
+          {showDetails && (
+            <small className="block truncate text-content-secondary">
+              {[deployment.environmentName, humanizeEnum(deployment.triggerType)]
+                .filter(Boolean)
+                .join(' \u00b7 ')}
+            </small>
+          )}
         </div>
-
-        <div className="hidden w-24 shrink-0 text-right sm:block">
-          <p className="font-mono text-[11px] tabular-nums text-content-secondary">
-            {formatDuration(deployment.durationMs)}
-          </p>
-          <p className="text-[11px] text-content-muted">{relativeTime(deployment.createdAt)}</p>
+        <div className="deployment-time">
+          <span>{relativeTime(deployment.createdAt)}</span>
+          <code>{formatDuration(deployment.durationMs)}</code>
         </div>
       </Link>
     </li>

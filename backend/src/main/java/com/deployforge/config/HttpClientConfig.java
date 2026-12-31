@@ -20,12 +20,24 @@ public class HttpClientConfig {
 
     public static final String GITHUB_CLIENT = "githubRestClient";
     public static final String GITHUB_OAUTH_CLIENT = "githubOAuthRestClient";
+    public static final String GOOGLE_OAUTH_CLIENT = "googleOAuthRestClient";
     public static final String AI_CLIENT = "aiRestClient";
     public static final String HEALTH_CHECK_CLIENT = "healthCheckRestClient";
+    public static final String NOTIFICATION_WEBHOOK_CLIENT = "notificationWebhookRestClient";
 
     /** Token exchange lives on github.com, not api.github.com, hence a separate client. */
     @Bean(name = GITHUB_OAUTH_CLIENT)
     public RestClient githubOAuthRestClient() {
+        return RestClient.builder()
+                .requestFactory(factory(Duration.ofSeconds(5), Duration.ofSeconds(15)))
+                .defaultHeader("Accept", "application/json")
+                .defaultHeader("User-Agent", "DeployForge-AI")
+                .build();
+    }
+
+    /** Google's token and userinfo endpoints. */
+    @Bean(name = GOOGLE_OAUTH_CLIENT)
+    public RestClient googleOAuthRestClient() {
         return RestClient.builder()
                 .requestFactory(factory(Duration.ofSeconds(5), Duration.ofSeconds(15)))
                 .defaultHeader("Accept", "application/json")
@@ -61,6 +73,19 @@ public class HttpClientConfig {
         return RestClient.builder()
                 .requestFactory(factory(Duration.ofSeconds(2), Duration.ofSeconds(5)))
                 .defaultHeader("User-Agent", "DeployForge-HealthCheck")
+                .build();
+    }
+
+    /**
+     * Posts to Slack / Discord incoming webhooks. Short timeouts because a notification must never
+     * hold up or outlive a deployment - if the chat provider is slow, we drop the message rather than
+     * block.
+     */
+    @Bean(name = NOTIFICATION_WEBHOOK_CLIENT)
+    public RestClient notificationWebhookRestClient() {
+        return RestClient.builder()
+                .requestFactory(factory(Duration.ofSeconds(3), Duration.ofSeconds(8)))
+                .defaultHeader("User-Agent", "DeployForge-Notifications")
                 .build();
     }
 

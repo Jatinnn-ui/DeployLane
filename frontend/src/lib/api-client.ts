@@ -103,6 +103,11 @@ class ApiClient {
     });
   }
 
+  /** Multipart upload (e.g. project archive). The browser sets the multipart boundary itself. */
+  postForm<T>(path: string, form: FormData): Promise<T> {
+    return this.request<T>(path, { method: 'POST', body: form });
+  }
+
   patch<T>(path: string, body?: unknown): Promise<T> {
     return this.request<T>(path, {
       method: 'PATCH',
@@ -188,7 +193,9 @@ class ApiClient {
   private async send(path: string, init: RequestInit): Promise<Response> {
     const headers = new Headers(init.headers);
     headers.set('Accept', 'application/json');
-    if (init.body !== undefined && !headers.has('Content-Type')) {
+    // Never set Content-Type for FormData - the browser must set the multipart boundary itself.
+    const isFormData = init.body instanceof FormData;
+    if (init.body !== undefined && !isFormData && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json');
     }
     if (this.accessToken) {

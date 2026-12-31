@@ -33,6 +33,15 @@ public class DockerfileGenerator {
     private static final String JRE_IMAGE = "eclipse-temurin:21-jre-alpine";
     private static final String PYTHON_IMAGE = "python:3.12-slim";
 
+    /**
+     * The base images the generator references. Pre-pulling these on startup means the first real
+     * deploy does not pay the pull cost mid-build. The JRE and nginx runtime images matter most since
+     * they gate how fast a build finishes and a container starts.
+     */
+    public static java.util.List<String> baseImages() {
+        return java.util.List.of(NODE_IMAGE, NGINX_IMAGE, JRE_IMAGE, PYTHON_IMAGE, MAVEN_IMAGE);
+    }
+
     /** The generated Dockerfile plus any auxiliary files that must exist in the build context. */
     public record GeneratedBuildFiles(
             String dockerfileName, String dockerfile, Map<String, String> auxiliaryFiles) {}
@@ -57,8 +66,10 @@ public class DockerfileGenerator {
         dockerfile.append("FROM ").append(NODE_IMAGE).append("\n");
         dockerfile.append("WORKDIR /app\n");
         dockerfile.append("ENV CI=true\n");
-        appendWorkdirCopy(dockerfile, spec);
-        run(dockerfile, spec.installCommand());
+        // Copy the dependency manifests first and install, so this layer is reused from cache on
+        // every redeploy where only the source changed - the slowest step runs once per lockfile.
+        appendNodeInstall(dockerfile, spec);
+        appendSourceCopy(dockerfile, spec);
         run(dockerfile, spec.buildCommand());
         dockerfile.append("ENV NODE_ENV=production\n");
         dockerfile.append("ENV PORT=").append(spec.port()).append("\n");
@@ -82,8 +93,8 @@ public class DockerfileGenerator {
         dockerfile.append("FROM ").append(NODE_IMAGE).append(" AS builder\n");
         dockerfile.append("WORKDIR /app\n");
         dockerfile.append("ENV CI=true\n");
-        appendWorkdirCopy(dockerfile, spec);
-        run(dockerfile, spec.installCommand());
+        appendNodeInstall(dockerfile, spec);
+        appendSourceCopy(dockerfile, spec);
         run(dockerfile, spec.buildCommand() == null ? "npm run build" : spec.buildCommand());
         dockerfile.append("\n");
         dockerfile.append("FROM ").append(NGINX_IMAGE).append("\n");
@@ -191,8 +202,9 @@ public class DockerfileGenerator {
         dockerfile.append("WORKDIR /app\n");
         dockerfile.append("ENV PYTHONUNBUFFERED=1\n");
         dockerfile.append("ENV PYTHONDONTWRITEBYTECODE=1\n");
-        appendWorkdirCopy(dockerfile, spec);
-        run(dockerfile, spec.installCommand());
+        // Install from requirements first so the dependency layer is cached across source-only redeploys.
+        appendPythonInstall(dockerfile, spec);
+        appendSourceCopy(dockerfile, spec);
         run(dockerfile, spec.buildCommand());
         dockerfile.append("ENV PORT=").append(spec.port()).append("\n");
         dockerfile.append("EXPOSE ").append(spec.port()).append("\n");
@@ -214,6 +226,61 @@ public class DockerfileGenerator {
 
     /** Copies the application directory (respecting a monorepo root directory) into /app. */
     private void appendWorkdirCopy(StringBuilder dockerfile, Spec spec) {
+        dockerfile.append("COPY ").append(spec.contextSubdirectory()).append(" ./\n");
+    }
+
+    /** The build-context path prefix, "" for the repo root or "apps/web/" for a monorepo package. */
+    private String contextPrefix(Spec spec) {
+        String ctx = spec.contextSubdirectory();
+        if (ctx == null || ctx.isBlank() || ctx.equals(".")) {
+            return "";
+        }
+        return ctx.endsWith("/") ? ctx : ctx + "/";
+    }
+
+    /**
+     * Copies the Node dependency manifests and installs them. Lockfiles are matched with a trailing
+     * {@code *} so a missing {@code package-lock.json}/{@code yarn.lock} does not fail the COPY, while
+     * {@code package.json} (always present in a Node project) anchors the layer.
+     */
+    private void appendNodeInstall(StringBuilder dockerfile, Spec spec) {
+        String prefix = contextPrefix(spec);
+        dockerfile
+                .append("COPY ")
+                .append(prefix)
+                .append("package.json ")
+                .append(prefix)
+                .append("package-lock.json* ")
+                .append(prefix)
+                .append("npm-shrinkwrap.json* ")
+                .append(prefix)
+                .append("yarn.lock* ")
+                .append(prefix)
+                .append("pnpm-lock.yaml* ./\n");
+        run(dockerfile, spec.installCommand() == null ? "npm install" : spec.installCommand());
+    }
+
+    /**
+     * Copies the Python requirements and installs them before the source, so the dependency layer is
+     * cached across source-only redeploys.
+     */
+    private void appendPythonInstall(StringBuilder dockerfile, Spec spec) {
+        String prefix = contextPrefix(spec);
+        dockerfile
+                .append("COPY ")
+                .append(prefix)
+                .append("requirements.txt* ")
+                .append(prefix)
+                .append("pyproject.toml* ")
+                .append(prefix)
+                .append("poetry.lock* ")
+                .append(prefix)
+                .append("Pipfile* ./\n");
+        run(dockerfile, spec.installCommand());
+    }
+
+    /** Copies the full application source after dependencies are installed (the cache-friendly order). */
+    private void appendSourceCopy(StringBuilder dockerfile, Spec spec) {
         dockerfile.append("COPY ").append(spec.contextSubdirectory()).append(" ./\n");
     }
 

@@ -1,0 +1,45 @@
+##############################################################################
+# DeployLane — Traefik router for DEPLOYED USER APPS only
+#
+# Routes  http://<project-slug>.deploylane.online  ->  the right app container
+# (TLS terminated at the Cloudflare edge; this is plain HTTP on host port 8090).
+#
+#   Browser --HTTPS--> Cloudflare edge --tunnel--> cloudflared (host)
+#           [*.deploylane.online] --HTTP--> this Traefik (8090)
+#           --HTTP--> the deployed app container (deployforge-apps network)
+#
+# Traefik discovers app containers by their Docker labels.
+#
+# Usage:
+#   docker compose -f infra/traefik/docker-compose.apps-router.yml up -d
+##############################################################################
+
+name: deploylane-apps-router
+
+services:
+  traefik:
+    # v3.6.1+ removed the hardcoded Docker API v1.24 and negotiates the API version,
+    # which is required for Docker Engine 29 (min API 1.44). Older Traefik fails with
+    # "client version 1.24 is too old".
+    image: traefik:v3.6
+    container_name: deploylane-apps-traefik
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.endpoint=unix:///var/run/docker.sock
+      - --providers.docker.network=deployforge-apps
+      - --entrypoints.web.address=:80
+      - --accesslog=true
+      - --log.level=INFO
+    ports:
+      - '8090:80'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - deployforge-apps
+
+networks:
+  deployforge-apps:
+    name: deployforge-apps
+    external: true

@@ -92,6 +92,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Cap container memory so the host is never OOM-killed by the JVM taking everything.
+    # JAVA_OPTS tells Spring Boot to stay within this budget.
+    deploy:
+      resources:
+        limits:
+          memory: 768m
     environment:
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-deployforge}
       DATABASE_USERNAME: ${POSTGRES_USER:-deployforge}
@@ -114,6 +120,14 @@ services:
       DEPLOYMENT_PUBLIC_HOST: ${BASE_DOMAIN}
       DEPLOYMENT_PORT_RANGE_START: 30000
       DEPLOYMENT_PORT_RANGE_END: 30999
+      # Keep heap below the container limit. UseContainerSupport lets the JVM
+      # auto-size based on cgroup memory; MaxRAMPercentage caps it at 70% of the
+      # 768 m limit (~537 MB), leaving headroom for metaspace and native threads.
+      JAVA_OPTS: >-
+        -XX:+UseContainerSupport
+        -XX:MaxRAMPercentage=70.0
+        -XX:InitialRAMPercentage=40.0
+        -XX:+ExitOnOutOfMemoryError
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - build-workspace:/var/lib/deploylane/builds
