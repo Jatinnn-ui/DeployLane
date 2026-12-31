@@ -17,20 +17,21 @@ function startArt(page: HTMLElement) {
     const root = document.createElement("div");
     root.className = index === 0 ? "hero-flow" : "vfoot-bg";
     root.setAttribute("aria-hidden", "true");
-    page.querySelector(selector)!.append(root);
+    page.querySelector(selector)?.append(root);
     return root;
   });
   // The first ResizeObserver delivery supplies the laid-out dimensions before
   // paint. Reading both rectangles here forces synchronous layout during startup.
   const views: FlowView[] = roots.map((_, index) => ({
     hero: index === 0,
+    story: index === 0 && !!page.querySelector(".story-art"),
     width: 0, height: 0, dpr: devicePixelRatio,
     compact: compact.matches, palette: page.dataset.theme || "dark",
     visible: false, start: 0, end: 1,
   }));
   const inRange = roots.map(() => false);
   let worker: Worker | undefined;
-  // The sections never overlap. Keep a single live surface and move it
+  // Keep a single live surface and move it
   // in the gap between them, retaining the GPU programs and both clocks.
   let active = 0;
   let canvas = document.createElement("canvas");
@@ -127,7 +128,6 @@ function startArt(page: HTMLElement) {
       const { top, height } = entry.boundingClientRect;
       const near = entry.isIntersecting;
       inRange[index] = near;
-      if (near) select(index);
       const crop = near && height > 0 && height <= (entry.rootBounds?.height ?? 0);
       refresh(index, {
         visible: near && !document.hidden,
@@ -135,6 +135,8 @@ function startArt(page: HTMLElement) {
         end: crop ? Math.min(1, (entry.intersectionRect.bottom - top + 96) / height) : 1,
       });
     }
+    // Short pages can show both sections. Keep the current surface until it leaves.
+    if (!inRange[active] && inRange[1 - active]) select(1 - active);
     // Prime the next surface only once the previous one has left the screen.
     if (!inRange[0] && !inRange[1]) {
       for (const entry of entries) {
@@ -191,8 +193,17 @@ function startArt(page: HTMLElement) {
 export function mountArt(page: HTMLElement) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let stop: (() => void) | undefined;
+  // Pages without a hero only need WebGL when the footer approaches.
+  let ready = !!page.querySelector(".hero-stage");
+  const footer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    ready = true;
+    footer.disconnect();
+    sync();
+  }, { rootMargin: "200px" });
+  if (!ready) footer.observe(page.querySelector(".vfoot")!);
   const sync = () => {
-    if (!motion.matches) stop ??= startArt(page);
+    if (ready && !motion.matches) stop ??= startArt(page);
     else {
       stop?.();
       stop = undefined;
@@ -201,6 +212,7 @@ export function mountArt(page: HTMLElement) {
   motion.addEventListener("change", sync);
   sync();
   return () => {
+    footer.disconnect();
     motion.removeEventListener("change", sync);
     stop?.();
   };

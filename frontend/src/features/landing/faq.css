@@ -1,0 +1,18 @@
+.lane-site .lane-faq { padding-block: clamp(3rem,7vw,7rem); }
+.lane-site .faq-list, .lane-site .guide { max-width: 52rem; margin: 2.5rem auto; color: var(--body); line-height: 1.65; }
+.lane-site .faq-list details { border-top: 1px solid var(--line); }
+.lane-site .faq-list summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.35rem 0; font-size:clamp(1rem,2cqw,1.18rem); font-weight:600; color:var(--ink); cursor:pointer; }
+.lane-site .faq-list summary::-webkit-details-marker { display:none; }
+.lane-site .faq-list summary::after { content:"+"; font-size:1.45rem; color:var(--accent); }
+.lane-site .faq-list details[open] summary::after { content:"−"; }
+.lane-site .faq-list details p { padding:0 1rem 1.5rem 0; max-width:72ch; }
+.lane-site .faq-links { border-top:1px solid var(--line); padding-top:1.4rem; }
+.lane-site .faq-links a, .lane-site .guide a { color:var(--accent); text-decoration:underline; text-underline-offset:.2em; }
+.lane-site > .guide { margin-block:0; min-height:100vh; }
+.lane-site .guide { padding:clamp(1rem,4vw,3rem); overflow-wrap:anywhere; }
+.lane-site .guide h1 { white-space:normal; width:auto; font-size:clamp(2rem,6vw,4rem); line-height:1.1; margin:2rem 0 1rem; }
+.lane-site .guide h2 { font-size:1.4rem; margin:2rem 0 .5rem; }
+.lane-site .guide h1,.lane-site .guide h2 { color:var(--ink); }
+.lane-site .guide p { margin-block:1rem; }
+.lane-site .guide nav { display:flex; gap:1.2rem; flex-wrap:wrap; }
+.lane-site .faq-list summary:focus-visible,.lane-site .guide a:focus-visible { outline:2px solid var(--focus); outline-offset:4px; }

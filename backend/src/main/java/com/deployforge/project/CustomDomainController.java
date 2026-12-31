@@ -91,14 +91,14 @@ public class CustomDomainController {
      */
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<CustomDomainListItem>> listCustomDomains(
+    public ResponseEntity<List<CustomDomainResponse>> listCustomDomains(
             @PathVariable UUID projectId,
             @AuthenticationPrincipal AuthenticatedUser user) {
         projectAccessGuard.require(projectId, user.userId(), Permission.VIEW_PROJECT);
 
         List<CustomDomain> domains = customDomainService.listCustomDomains(projectId);
-        List<CustomDomainListItem> response =
-                domains.stream().map(CustomDomainDtos::toListItem).toList();
+        List<CustomDomainResponse> response =
+                domains.stream().map(domain -> CustomDomainDtos.toResponse(domain, true)).toList();
         return ResponseEntity.ok(response);
     }
 

@@ -1086,6 +1086,7 @@ const bg = parseColorA(settings.background, [0.075, 0.07, 0.07]);
 
 export interface FlowView {
   hero: boolean;
+  story?: boolean;
   width: number;
   height: number;
   dpr: number;
@@ -1301,7 +1302,9 @@ export function createFlow(
   // ── Size & resolution ──
   let W = 0;
   let H = 0;
-  let quality = 0;
+  // Start the large hero conservatively while images decode. The adaptive
+  // controller restores resolution when the device has spare frame time.
+  let quality = initial.hero && initial.compact && !initial.story ? 2 : 0;
   let bufW = 0;
   let bufH = 0;
   let pxPerCss = 1;
@@ -1622,7 +1625,7 @@ export function createFlow(
     gl.bindTexture(gl.TEXTURE_2D, q4[0] ? q4[0].tex : scene.tex);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, q8[0] ? q8[0].tex : scene.tex);
-    uComp.i1("uDesktopHero", view.hero && !view.compact ? 1 : 0);
+    uComp.i1("uDesktopHero", view.hero && (view.story || !view.compact) ? 1 : 0);
     uComp.i1("uLightTheme", view.palette === "light" ? 1 : 0);
     uComp.i1("uScene", 0);
     uComp.i1("uBloomA", 1);
@@ -1698,7 +1701,7 @@ export function createFlow(
     lastTick = now;
     const p = settings;
     const adv = flowOptions;
-    const spd = paceOf(p);
+    const spd = paceOf(p) * (view.story ? 2.25 : 1);
     const rush = rushOf(adv);
     clock = (clock + dt * spd * (1 + CLOCK_RUSH * rush)) % 36000;
     flowPos =

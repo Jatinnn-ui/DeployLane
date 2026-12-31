@@ -78,27 +78,31 @@ function describe(entry: ActivityEntry): string {
 
 export function ActivityList({
   entries,
+  projects,
   compact = false,
 }: {
   entries: ActivityEntry[];
+  projects?: { id: string; name: string }[];
   compact?: boolean;
 }) {
+  const uniqueEntries = Array.from(new Map(entries.map(entry => [entry.id, entry])).values());
   return (
     <ul className={cn('divide-y divide-border-subtle', !compact && 'event-list')}>
-      {entries.map((entry) => {
+      {uniqueEntries.map((entry) => {
         const presentation = ICONS[entry.action] ?? { icon: FileCog, tone: 'text-content-muted' };
         const Icon = presentation.icon;
         const deploymentId =
           entry.resourceType === 'DEPLOYMENT' && entry.resourceId ? entry.resourceId : null;
 
+        const project = projects?.find(item => item.id === entry.projectId);
         const content = (
           <div className={cn('flex items-start gap-3', compact ? 'px-4 py-2.5' : 'px-4 py-3')}>
             <Icon className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', presentation.tone)} aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] text-content-primary">{describe(entry)}</p>
+              <p className="truncate text-[13px] text-content-primary">{project && deploymentId ? project.name + " · " : ""}{describe(entry)}</p>
               <p className="mt-0.5 text-[11px] text-content-muted">
-                {relativeTime(entry.createdAt)}
-                {entry.metadata?.stage ? ` · ${String(entry.metadata.stage)}` : ''}
+                <time dateTime={entry.createdAt} title={new Date(entry.createdAt).toLocaleString()}>{relativeTime(entry.createdAt)}</time>
+                {entry.metadata?.stage ? ` · ${humanizeEnum(String(entry.metadata.stage))}` : ''}
               </p>
               {!compact && entry.metadata?.message ? (
                 <p className="mt-1 line-clamp-2 font-mono text-[11px] text-content-secondary">

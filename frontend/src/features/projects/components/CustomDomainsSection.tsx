@@ -22,7 +22,7 @@ export function CustomDomainsSection({ projectId }: CustomDomainsSectionProps) {
   const [newDomain, setNewDomain] = useState('');
   const { data: domains = [], isLoading } = useCustomDomains(projectId);
   const addDomain = useAddCustomDomain(projectId);
-  const verify = useVerifyCustomDomain(projectId, undefined);
+  const verify = useVerifyCustomDomain(projectId);
   const revoke = useRevokeCustomDomain(projectId);
 
   const handleAddDomain = async () => {
@@ -39,9 +39,9 @@ export function CustomDomainsSection({ projectId }: CustomDomainsSectionProps) {
     }
   };
 
-  const handleVerify = async () => {
+  const handleVerify = async (domainId: string) => {
     try {
-      await verify.mutateAsync();
+      await verify.mutateAsync(domainId);
       toast.success('Domain verified', 'Your domain is now verified');
     } catch (err) {
       toast.error('Verification failed', errorMessage(err));
@@ -62,7 +62,7 @@ export function CustomDomainsSection({ projectId }: CustomDomainsSectionProps) {
     <Card>
       <CardHeader
         title="Custom domains"
-        description="Bring your own domain and serve your app under it with HTTPS"
+        description="Verify DNS ownership before configuring routing and HTTPS"
       />
       <CardBody className="space-y-4">
         <div className="space-y-2">
@@ -149,7 +149,7 @@ export function CustomDomainsSection({ projectId }: CustomDomainsSectionProps) {
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={handleVerify}
+                      onClick={() => handleVerify(domain.id)}
                       loading={verify.isPending}
                     >
                       Verify

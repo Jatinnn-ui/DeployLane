@@ -99,7 +99,7 @@ export function LandingNav() {
           <ThemeToggle className="h-9 w-9" />
           {/* Repository action stays visible without presenting an unverified star count. */}
           <a
-            href="https://github.com/Jatinnn-ui"
+            href="https://github.com/Jatinnn-ui/DeployLane"
             target="_blank"
             rel="noreferrer noopener"
             className="hidden items-center gap-[0.6em] font-normal text-content-secondary transition-colors hover:text-content-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:flex"
@@ -188,7 +188,7 @@ export function LandingNav() {
               </Link>
             </li>
             <li className="md:hidden">
-              <a className="block px-2 py-2.5 text-sm" href="https://github.com/Jatinnn-ui" target="_blank" rel="noopener noreferrer">Star on GitHub</a>
+              <a className="block px-2 py-2.5 text-sm" href="https://github.com/Jatinnn-ui/DeployLane" target="_blank" rel="noopener noreferrer">Star on GitHub</a>
             </li>
             <li className="md:hidden">
               <Link className="block px-2 py-2.5 text-sm font-semibold text-link" to="/login" onClick={() => setMenuOpen(false)}>Start Deploying</Link>

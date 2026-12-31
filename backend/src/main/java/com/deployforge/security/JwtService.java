@@ -77,6 +77,11 @@ public class JwtService {
      *     frontend knows to silently refresh instead of logging the user out
      */
     public AuthenticatedUser verifyAccessToken(String token) {
+        // DeployLane issues compact signed JWS only. Reject JWE before parsing.
+        if (token == null || token.length() > 8192
+                || !token.matches("[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+")) {
+            throw new UnauthenticatedException("Invalid access token");
+        }
         try {
             Claims claims =
                     Jwts.parser()

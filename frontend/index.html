@@ -11,7 +11,7 @@
     <title>DeployLane — GitHub Deploys</title>
     <meta
       name="description"
-      content="Push to GitHub and DeployLane automatically builds, deploys, and serves your app. Follow live build logs and get a shareable URL."
+      content="Deploy GitHub projects with Docker, follow build logs and check application health. Enable automatic deployments for your chosen branch."
     />
     <meta
       name="keywords"
@@ -28,7 +28,7 @@
     <meta property="og:title" content="DeployLane — GitHub Deploys" />
     <meta
       property="og:description"
-      content="Push to GitHub and DeployLane automatically builds, deploys, and serves your app. Follow live build logs and get a shareable URL."
+      content="Deploy GitHub projects with Docker, follow build logs and check application health. Enable automatic deployments for your chosen branch."
     />
     <meta property="og:url" content="https://deploylane.online/" />
     <meta property="og:image" content="https://deploylane.online/brand/deploylane-logo.png" />
@@ -40,23 +40,36 @@
     <meta name="twitter:title" content="DeployLane — GitHub Deploys" />
     <meta
       name="twitter:description"
-      content="Push to GitHub and DeployLane automatically builds, deploys, and serves your app. Follow live build logs and get a shareable URL."
+      content="Deploy GitHub projects with Docker, follow build logs and check application health. Enable automatic deployments for your chosen branch."
     />
     <meta name="twitter:image" content="https://deploylane.online/brand/deploylane-logo.png" />
 
-    <link rel="icon" href="/landing/lane/tab-dark.svg" type="image/svg+xml" />
+    <link rel="icon" href="/landing/lane/favicon-dark-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/landing/lane/touch.png" />
 
     <!-- ─── Structured data — helps Google render richer results ──────── -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": "https://deploylane.online/#website",
+        "name": "DeployLane",
+        "alternateName": "deploylane.online",
+        "url": "https://deploylane.online/",
+        "about": { "@id": "https://deploylane.online/#app" }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
         "@type": "SoftwareApplication",
+        "@id": "https://deploylane.online/#app",
+        "image": "https://deploylane.online/landing/lane/touch.png",
         "name": "DeployLane",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Web",
         "url": "https://deploylane.online/",
-        "description": "Push to GitHub and DeployLane automatically builds, deploys, and serves your app. Follow live build logs and get a shareable URL.",
+        "description": "Deploy GitHub projects with Docker, follow build logs and check application health. Enable automatic deployments for your chosen branch.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -115,9 +128,17 @@
               document.head.appendChild(asset);
             });
           }
-          document.querySelector('link[rel=icon]').href = '/landing/lane/tab-' + theme + '.svg';
+
           document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#090b0c' : '#f8f8f1';
           document.documentElement.dataset.theme = theme;
+          const tabIcon = document.querySelector('link[rel="icon"]');
+          const syncIcon = () => {
+            const mode = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+            const href = '/landing/lane/favicon-' + mode + '-32.png';
+            if (tabIcon.getAttribute('href') !== href) tabIcon.href = href;
+          };
+          syncIcon();
+          new MutationObserver(syncIcon).observe(document.documentElement, {attributeFilter: ['data-theme']});
           var meta = document.querySelector('meta[name="color-scheme"]');
           if (meta) meta.setAttribute('content', theme);
         } catch (e) {
@@ -128,6 +149,8 @@
     <link rel="stylesheet" href="/src/index.css" />
     <link rel="stylesheet" href="/src/features/landing/landing.css" />
     <link rel="stylesheet" href="/src/features/landing/metal.css" />
+    <link rel="stylesheet" href="/src/features/landing/faq.css" />
+    <link rel="stylesheet" href="/src/features/landing/public.css" />
   </head>
   <body>
     <div id="root"></div>

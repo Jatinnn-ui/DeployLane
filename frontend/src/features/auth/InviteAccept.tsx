@@ -53,9 +53,9 @@ export function InviteAccept() {
 
   if (status === 'anonymous') {
     return (
-      <CenteredCard title="You've been invited">
+      <CenteredCard title="Workspace invitation">
         <p className="text-[13px] text-content-secondary">
-          Sign in to accept this workspace invitation.
+          Sign in to check this invitation before joining the workspace.
         </p>
         <Button variant="primary" className="mt-4 w-full" onClick={() => navigate('/login')}>
           Sign in to continue

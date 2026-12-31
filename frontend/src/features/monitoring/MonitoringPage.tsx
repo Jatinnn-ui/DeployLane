@@ -16,7 +16,7 @@ import { useProjectHealth } from '@/api/projects';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
-import { EmptyState, InlineNotice, Skeleton } from '@/components/ui/feedback';
+import { EmptyState, ErrorState, InlineNotice, Skeleton } from '@/components/ui/feedback';
 import { Select } from '@/components/ui/form';
 import { MetricCard } from '@/components/ui/page';
 import { HealthIndicator } from '@/components/DeploymentStatusBadge';
@@ -42,14 +42,16 @@ export function MonitoringPage() {
   const { project } = useOutletContext<{ project: Project }>();
   const [windowMinutes, setWindowMinutes] = useState(60);
   const chart = useChartTheme();
-  const { data: health, isFetching: checkingHealth, isLoading: healthLoading, refetch: refetchHealth } = useProjectHealth(project.id);
+  const { data: health, error: healthError, isFetching: checkingHealth, isLoading: healthLoading, refetch: refetchHealth } = useProjectHealth(project.id);
   const {
     data: metrics,
     isFetching: checkingMetrics,
-    isLoading: metricsLoading,
+    isLoading: metricsPending,
+    isError: metricsError,
     refetch: refetchMetrics,
   } = useDeploymentMetrics(health?.deploymentId ?? undefined, windowMinutes);
 
+  const metricsLoading = healthLoading || metricsPending;
   const chartData = (metrics?.history ?? []).map((sample) => ({
     time: clockTime(sample.sampledAt),
     cpu: sample.cpuPercent ?? 0,
@@ -59,6 +61,8 @@ export function MonitoringPage() {
   const memoryLimitMb = metrics?.memoryLimitBytes
     ? Math.round(metrics.memoryLimitBytes / (1024 * 1024))
     : null;
+
+  if (healthError && !health) return <ErrorState error={healthError} onRetry={() => void refetchHealth()} />;
 
   if (!healthLoading && !health?.deploymentId) {
     return (
@@ -152,11 +156,13 @@ export function MonitoringPage() {
         <CardHeader
           icon={<Activity aria-hidden="true" />}
           title="Resource usage"
-          description={`Sampled every 30 seconds · ${chartData.length} samples in this window`}
+          description={metricsLoading ? "Loading samples…" : metricsError ? "Could not refresh metrics" : `Sampled every 30 seconds · ${chartData.length} samples in this window`}
         />
         <CardBody>
           {metricsLoading ? (
             <Skeleton className="h-64 w-full" />
+          ) : metricsError && !metrics ? (
+            <InlineNotice>Metrics unavailable. Use Refresh to retry.</InlineNotice>
           ) : chartData.length < 2 ? (
             <InlineNotice>
               Not enough samples yet. The first chart appears about a minute after a deployment goes live.

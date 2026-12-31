@@ -30,37 +30,23 @@ if ! command -v openssl >/dev/null 2>&1; then
   exit 1
 fi
 
-# HS256 needs at least 32 bytes; 48 gives margin. AES-256 needs exactly 32.
-jwt_secret="$(openssl rand -base64 48 | tr -d '\n')"
-encryption_key="$(openssl rand -base64 32 | tr -d '\n')"
-
-python3 - "$example" "$target" "$jwt_secret" "$encryption_key" <<'PY' 2>/dev/null || {
-  # Fall back to sed when python3 is unavailable. Uses | as the delimiter because base64 contains /.
-  sed -e "s|^JWT_SECRET=.*|JWT_SECRET=${jwt_secret}|" \
-      -e "s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=${encryption_key}|" \
-      "$example" > "$target"
-}
-import sys
-
-source, target, jwt_secret, encryption_key = sys.argv[1:5]
-lines = []
-with open(source, encoding='utf-8') as handle:
-    for line in handle:
-        if line.startswith('JWT_SECRET='):
-            lines.append(f'JWT_SECRET={jwt_secret}\n')
-        elif line.startswith('ENCRYPTION_KEY='):
-            lines.append(f'ENCRYPTION_KEY={encryption_key}\n')
-        else:
-            lines.append(line)
-with open(target, 'w', encoding='utf-8') as handle:
-    handle.writelines(lines)
-PY
-
+umask 077
+export db_secret jwt_secret encryption_key
+db_secret="$(openssl rand -hex 32)"
+jwt_secret="$(openssl rand -hex 48)"
+encryption_key="$(openssl rand -base64 32)"
+awk '
+  /^(POSTGRES_PASSWORD|DATABASE_PASSWORD)=/ { sub(/=.*/, "=" ENVIRON["db_secret"]) }
+  /^JWT_SECRET=/ { $0="JWT_SECRET=" ENVIRON["jwt_secret"] }
+  /^ENCRYPTION_KEY=/ { $0="ENCRYPTION_KEY=" ENVIRON["encryption_key"] }
+  {print}
+' "$example" > "$target"
+unset db_secret jwt_secret encryption_key
 chmod 600 "$target"
 
 cat <<'EOF'
 
-Wrote .env with generated JWT_SECRET and ENCRYPTION_KEY.
+Wrote .env with generated database, JWT and encryption secrets.
 
 Next steps:
   1. Create a GitHub OAuth app and set GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET.

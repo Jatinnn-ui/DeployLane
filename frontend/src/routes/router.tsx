@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppLoader } from '@/components/ui/app-loader';
 
 import { useAuthStore } from '@/stores/auth-store';
@@ -11,7 +11,6 @@ const ProjectLayout = lazy(() => import('@/components/layout/ProjectLayout').the
 const ReferralLanding = lazy(() => import('@/features/auth/ReferralLanding').then(m => ({ default: m.ReferralLanding })));
 const LoginPage = lazy(() => import('@/features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
 const InviteAccept = lazy(() => import('@/features/auth/InviteAccept').then((m) => ({ default: m.InviteAccept })));
-const PricingPage = lazy(() => import('@/features/landing/PricingPage').then((m) => ({ default: m.PricingPage })));
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const ProjectsListPage = lazy(() => import('@/features/projects/ProjectsListPage').then((m) => ({ default: m.ProjectsListPage })));
 const ImportProjectPage = lazy(() => import('@/features/projects/ImportProjectPage').then((m) => ({ default: m.ImportProjectPage })));
@@ -37,17 +36,27 @@ const NotFoundPage = lazy(() => import('@/features/errors/NotFoundPage').then((m
  * flash the login screen. The intended destination is preserved and returned to after sign-in.
  */
 function RequireAuth({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
   const status = useAuthStore((state) => state.status);
 
   if (status === 'loading') {
     return <AppLoader />;
   }
 
-  // Auth bypassed for local development — all routes are accessible without login.
+  if (status === 'anonymous') {
+    const target = location.pathname + location.search + location.hash;
+    return <Navigate replace to={'/login?returnTo=' + encodeURIComponent(target)} />;
+  }
   return <>{children}</>;
 }
 
 export function AppRoutes() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const section = pathname.split('/')[1];
+    const titles: Record<string, string> = { login: 'Sign in', invite: 'Workspace invitation', pricing: 'Pricing', dashboard: 'Overview', projects: 'Projects', deployments: 'Deployments', activity: 'Activity', account: 'Account', workspaces: 'Workspace' };
+    document.title = !section || section === 'r' ? 'DeployLane — GitHub Deploys' : (titles[section] ?? 'Page not found') + ' — DeployLane';
+  }, [pathname]);
   return (
     <Suspense fallback={<AppLoader />}>
       <Routes>
@@ -55,7 +64,6 @@ export function AppRoutes() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/r/:code" element={<ReferralLanding />} />
         <Route path="/invite/:token" element={<InviteAccept />} />
-        <Route path="/pricing" element={<PricingPage />} />
         <Route path="/login" element={<LoginPage />} />
 
         <Route

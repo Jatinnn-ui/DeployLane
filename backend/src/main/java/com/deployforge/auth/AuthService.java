@@ -238,7 +238,8 @@ public class AuthService {
         if (returnPath == null || returnPath.isBlank()) {
             return "/dashboard";
         }
-        if (!returnPath.startsWith("/") || returnPath.startsWith("//") || returnPath.contains("://")) {
+        if (!returnPath.startsWith("/") || returnPath.startsWith("//") || returnPath.contains("://")
+                || returnPath.contains("\\") || returnPath.chars().anyMatch(Character::isISOControl)) {
             return "/dashboard";
         }
         return returnPath.length() > 256 ? "/dashboard" : returnPath;

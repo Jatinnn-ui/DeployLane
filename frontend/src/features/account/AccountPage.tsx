@@ -12,7 +12,7 @@ import {
   useReferral,
   useUpdateReferralCode,
 } from '@/api/platform';
-import { Link } from 'react-router-dom';
+
 import { ReferralShareButtons } from '@/features/account/ReferralShareButtons';
 import type { CreditTransactionReason } from '@/types/api';
 import { Badge } from '@/components/ui/badge';
@@ -143,9 +143,9 @@ export function AccountPage() {
         />
         <CardBody className="space-y-4">
           <div className="flex items-center justify-end">
-            <Link to="/pricing" className="text-[12.5px] font-medium text-accent hover:underline">
+            <a href="/pricing" className="text-[12.5px] font-medium text-accent hover:underline">
               View plans
-            </Link>
+            </a>
           </div>
 
           {accountPlan ? (
@@ -274,14 +274,14 @@ export function AccountPage() {
           <div className="rounded-lg border border-border-subtle bg-canvas px-3.5 py-3">
             {editingCode ? (
               <div className="space-y-2">
-                <Field label="Custom referral code" htmlFor="refcode" hint="3-20 letters, numbers or dashes.">
+                <Field label="Custom referral code" htmlFor="refcode" hint="3-16 letters, numbers or dashes.">
                   <Input
                     id="refcode"
                     value={codeDraft}
                     onChange={(e) => setCodeDraft(e.target.value)}
                     placeholder="your-name"
                     className="font-mono"
-                    maxLength={20}
+                    maxLength={16}
                   />
                 </Field>
                 <div className="flex gap-2">

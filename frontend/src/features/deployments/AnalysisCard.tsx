@@ -115,10 +115,10 @@ export function AnalysisCard({ deployment }: { deployment: Deployment }) {
             ) : null}
 
             <Section title="Root cause">
-              <p className="text-[13px] leading-relaxed text-content-primary">{analysis.rootCause}</p>
+              <p className="text-[13px] leading-relaxed text-content-primary">{analysis.rootCause?.replace(/image_build(?:ing)?/gi, 'image build')}</p>
               {analysis.summary && analysis.summary !== analysis.rootCause ? (
                 <p className="mt-1.5 text-[12px] leading-relaxed text-content-secondary">
-                  {analysis.summary}
+                  {analysis.summary.replace(/image_build(?:ing)?/gi, 'image build')}
                 </p>
               ) : null}
             </Section>
@@ -179,7 +179,7 @@ export function AnalysisCard({ deployment }: { deployment: Deployment }) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-content-muted">
+      <h3 className="mb-1.5 text-[13px] font-semibold text-content-primary">
         {title}
       </h3>
       {children}

@@ -14,7 +14,7 @@ public class ReferralCodeService {
     private static final int MAX_ATTEMPTS = 10;
 
     private static final java.util.regex.Pattern CUSTOM_CODE =
-            java.util.regex.Pattern.compile("^[a-z0-9](?:[a-z0-9-]{1,18}[a-z0-9])$");
+            java.util.regex.Pattern.compile("^[a-z0-9](?:[a-z0-9-]{1,14}[a-z0-9])$");
     private static final java.util.Set<String> RESERVED =
             java.util.Set.of(
                     "admin", "deploylane", "support", "api", "login", "signup", "account", "null",
@@ -41,7 +41,7 @@ public class ReferralCodeService {
         String code = raw.trim().toLowerCase();
         if (!CUSTOM_CODE.matcher(code).matches()) {
             throw new com.deployforge.common.error.Exceptions.BadRequestException(
-                    "Codes are 3-20 characters: letters, numbers and dashes, not starting or ending with a dash.");
+                    "Codes are 3-16 characters: letters, numbers and dashes, not starting or ending with a dash.");
         }
         if (RESERVED.contains(code)) {
             throw new com.deployforge.common.error.Exceptions.BadRequestException(

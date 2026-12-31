@@ -5,7 +5,7 @@ spring:
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/deployforge}
     username: ${DATABASE_USERNAME:deployforge}
-    password: ${DATABASE_PASSWORD:deployforge_local_password}
+    password: ${DATABASE_PASSWORD:}
     hikari:
       pool-name: deployforge-pool
       maximum-pool-size: 16

@@ -106,7 +106,7 @@ function Feed({ items }: { items: ProjectSummary[] }) {
                       {label}
                     </small>
                   </span>
-                  <time dateTime={e.createdAt}>{age(e.createdAt)}</time>
+                  <time title={new Date(e.createdAt).toLocaleString()} dateTime={e.createdAt}>{age(e.createdAt)}</time>
                 </Link>
               );
             })

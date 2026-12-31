@@ -5,10 +5,10 @@ export function mountLanding(page, route) {
     node.addEventListener(event, handler, options);
     cleanup.push(() => node.removeEventListener(event, handler, options));
   };
-  const favicon = document.querySelector("link[rel=icon]"),
-    meta = document.querySelector("meta[name=theme-color]");
-  const original = [favicon.href, favicon.type, meta.content];
-  favicon.type = "image/svg+xml";
+
+  const meta = document.querySelector("meta[name=theme-color]");
+  const original = meta.content;
+
 
   const $ = (selector) => page.querySelector(selector);
   const $$ = (selector) => Array.from(page.querySelectorAll(selector));
@@ -16,14 +16,20 @@ export function mountLanding(page, route) {
   const theme = $("#theme");
   function updateBrowserTheme(name) {
     document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", name);
-    favicon.href = "/landing/lane/tab-" + name + ".svg";
+
     meta.content = name === "dark" ? "#090b0c" : "#f8f8f1";
   }
   function applyTheme(name) {
     page.dataset.theme = name;
     document.documentElement.dataset.theme = name;
-    $("glyph-card-black").setAttribute("appearance", name);
+    $("glyph-card-black")?.setAttribute("appearance", name);
     const dark = name === "dark";
+    const hero = $(dark ? ".machine .gunmetal" : ".machine .silver");
+    if (hero && !hero.hasAttribute("src")) {
+      const source = hero.parentElement.querySelector("source[data-machine-set]");
+      if (dark && source) source.srcset = source.dataset.machineSet;
+      hero.src = hero.dataset.machine;
+    }
     theme.title = "Switch to " + (dark ? "light" : "dark") + " mode";
     theme.setAttribute("aria-label", theme.title);
   }
@@ -33,19 +39,6 @@ export function mountLanding(page, route) {
   } catch {}
   applyTheme(initial);
   updateBrowserTheme(initial);
-  // Have the alternate poster ready while the live canvas changes palette.
-  const size = matchMedia("(max-width: 720px)").matches ? "small" : "wide";
-  const alternate = initial === "dark" ? "light" : "dark";
-  // Prepare the hidden artwork before its first visible paint.
-  for (const image of $$(`.machine .${initial === "dark" ? "silver" : "gunmetal"}, .wordmark .brand-${alternate}`)) {
-    image.decode().catch(() => {});
-  }
-  for (const layer of ["flow", "cta"]) {
-    const poster = new Image();
-    poster.fetchPriority = "low";
-    poster.src = `/landing/lane/${layer}-${size}-${alternate}.webp`;
-    poster.decode().catch(() => {});
-  }
   let switchFrame;
   cleanup.push(() => {
     cancelAnimationFrame(switchFrame);
@@ -99,7 +92,68 @@ export function mountLanding(page, route) {
     if (!e.target.closest(".header")) toggleMenu(false);
   });
 
+  $("#newsletter").onsubmit = (e) => {
+    e.preventDefault();
+    const address = $("#email").value.trim();
+    location.href =
+      "mailto:contact.deploylane@gmail.com?subject=Subscribe%20to%20DeployLane%20updates&body=" +
+      encodeURIComponent("Please add " + address + " to the DeployLane updates list.");
+    $("#newsletter output").textContent = "Send the draft to finish. No email app? Request updates at contact.deploylane@gmail.com.";
+  };
+  let toastTimer;
+  function toast(message) {
+    clearTimeout(toastTimer);
+    $("#toast").textContent = message;
+    toastTimer = setTimeout(() => ($("#toast").textContent = ""), 3400);
+  }
+  async function shareLink(service) {
+    if (location.protocol === "file:") {
+      toast("Share the HTML file directly from your device.");
+      return;
+    }
+    const url = location.origin + location.pathname;
+    if (service === "copy") {
+      try {
+        await navigator.clipboard.writeText(url);
+        toast("Link copied.");
+      } catch {
+        window.prompt("Copy this link", url);
+      }
+      return;
+    }
+    const base =
+      service === "x"
+        ? "https://twitter.com/intent/tweet?url="
+        : "https://www.linkedin.com/sharing/share-offsite/?url=";
+    window.open(base + encodeURIComponent(url), "_blank", "noopener,noreferrer");
+  }
+
+  function dispose() {
+    cleanup.forEach((fn) => fn());
+    clearTimeout(toastTimer);
+    meta.content = original;
+  }
+  listen(page, "click", (event) => {
+    const button = event.target.closest("button");
+    if (button?.dataset.route) route(button.dataset.route);
+    if (button?.dataset.share) shareLink(button.dataset.share);
+  });
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  if (page.classList.contains("subsite")) {
+    for (const button of $$(".metal-fill")) cleanup.push(mountMetal(button, reduced));
+    return dispose;
+  }
+  const navigation = new Map($$('#menu a[href^="#"]').map(link => [link.hash.slice(1),link]));
+  const sections = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const link = navigation.get(entry.target.id);
+      if (entry.isIntersecting) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }, {rootMargin: "-20% 0px -55% 0px"});
+  for (const id of navigation.keys()) sections.observe(document.getElementById(id));
+  cleanup.push(() => sections.disconnect());
+
   let disposed = false;
   cleanup.push(() => { disposed = true; });
   // Start each effect once, either on approach or during idle preparation.
@@ -133,6 +187,12 @@ export function mountLanding(page, route) {
     row.append(copy);
     cleanup.push(() => copy.remove());
   }
+  const motionSections = new IntersectionObserver(entries => {
+    for (const entry of entries) entry.target.classList.toggle("motion-away", !entry.isIntersecting);
+  }, { rootMargin: "64px" });
+  for (const section of $$(".band, .steps, .infra, .vfoot, .cta")) motionSections.observe(section);
+  cleanup.push(() => motionSections.disconnect());
+
   const glyph = $("glyph-card-black");
   let glyphPending = false;
   function prepareGlyph() {
@@ -248,14 +308,20 @@ export function mountLanding(page, route) {
       }).catch(prepareSlide);
     }, { timeout: 250 });
   }
-  const slidesWarmup = setTimeout(prepareSlide, 600);
-  // Start after the first paint, or immediately on a deep link.
+  const slidesWarmup = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    slidesWarmup.disconnect();
+    prepareSlide();
+  }, { rootMargin: "900px 0px" });
+  // The steps already have their own loader. Defer gallery masks until nearby.
+  slidesWarmup.observe(gallery);
+  // Keep the glyph worker idle until the card approaches the viewport.
   const approachingCard = new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting) prepareGlyph();
-  }, { rootMargin: "0px 0px 2400px" });
+  }, { rootMargin: "0px 0px 360px" });
   approachingCard.observe(glyph);
   cleanup.push(() => {
-    clearTimeout(slidesWarmup);
+    slidesWarmup.disconnect();
     if (idle !== undefined) cancelIdleCallback(idle);
     stepImages.disconnect();
     approachingCard.disconnect();
@@ -663,24 +729,6 @@ export function mountLanding(page, route) {
       reveal.observe(node);
     }
   }
-  const steps = [
-    [
-      "Connect repository",
-      "Import your GitHub repository and select a branch. To build on push, enable auto-deploy and configure the GitHub webhook for DeployLane.",
-    ],
-    [
-      "Build & test",
-      "Set the build command and output folder for your app. The build installs dependencies, runs your checks and prepares the files.",
-    ],
-    [
-      "Deploy",
-      "Once the build succeeds, DeployLane publishes its output. Follow the release in the deployment log.",
-    ],
-    [
-      "Go live",
-      "Open the live URL and check your app. If an update goes wrong, restore the last working deployment from the dashboard.",
-    ],
-  ];
   const projects = ["LaunchPad", "WebApp", "FieldNotes"];
   const revisions = ["a1b2c3d", "c83e1f2", "08d7b3a"];
   const durations = [32, 24, 29];
@@ -709,30 +757,47 @@ export function mountLanding(page, route) {
     button.dataset.compact = label === "Deployments" ? "Deploys" : label;
   });
   const screenArea = $("#screen");
-  const restored = new Set();
-  function projectDetails(i) {
-    return (
-      row("Deployment", "#" + deploymentIds[i]) +
-      row("Revision", revisions[i]) +
-      row("Build time", i === building ? "In progress" : durations[i] + "s") +
-      (i === building || restored.has(i) ? "" : action("Roll back to 54b803d", "rollback", true))
-    );
+  let cards;
+  function paintCards() {
+    if (!cards) return;
+    for (const slot of $$("#screen [data-art]")) slot.innerHTML = cards[Number(slot.dataset.art)];
   }
-  function restoreProject() {
-    restored.add(project);
-    revisions[project] = "54b803d";
-    changedAt[project] = tick;
-    showScreen(sidebar.findIndex((b) => b.getAttribute("aria-pressed") === "true"));
-    render(
-      "Rollback complete",
-      "<p>" +
-        projects[project] +
-        " now uses revision 54b803d in the demo workspace.</p>" +
-        action("Open workspace", "workspace"),
-    );
+  const restored = new Set();
+  let selected = -1;
+  function projectPanel(i) {
+    selected = i;
+    $("#screen-title").textContent = projects[i];
+    screenArea.innerHTML = '<div class="inline-release"><button data-back>&#8592; Back to ' +
+      sidebar[tab].textContent.trim() + '</button><h3>' + projects[i] +
+      ' &middot; #' + deploymentIds[i] + '</h3><p>' + repositories[i] +
+      ' / main &middot; ' + revisions[i] + '</p><p role="status">' + activityText(i) +
+      '</p><code>npm run build &rarr; dist</code><div><button data-run>Run demo build</button>' +
+      (i === building || restored.has(i) ? '' : '<button data-rollback>Roll back to 54b803d</button>') +
+      '</div></div>';
+    screenArea.querySelector('[data-back]').focus({preventScroll:true});
+  }
+  function releaseAction(rollback) {
+    const i = selected;
+    if (rollback) {
+      restored.add(i);
+      revisions[i] = '54b803d';
+    } else {
+      restored.delete(i);
+      revisions[i] = Math.random().toString(16).slice(2,9);
+      if (building >= 0) changedAt[building] = tick;
+      latest = i;
+      building = reduced.matches ? -1 : i;
+    }
+    changedAt[i] = tick;
+    deploymentIds[i]++;
+    showScreen(0);
+    sidebar[0].focus({preventScroll:true});
+    toast(projects[i] + (rollback ? ' demo rollback complete' : ' demo build started'));
   }
   function showScreen(index) {
+    selected = -1;
     tab = index;
+    screenArea.dataset.tab = String(index);
     sidebar.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
     $("#screen-title").textContent = sidebar[index].textContent.trim();
     const title = (t) => "<h3>" + t + "</h3>";
@@ -747,7 +812,7 @@ export function mountLanding(page, route) {
         return (
           '<button class="project" data-project="' +
           i +
-          '"><svg aria-hidden="true" class="icon"><use href="#i-gh"/></svg><b>' +
+          '"><span class="demo-art" aria-hidden="true" data-art="' + i + '"></span><b>' +
           name +
           "</b><small></small>" +
           (index === 1 ? '<span class="revision"></span>' : "") +
@@ -775,25 +840,25 @@ export function mountLanding(page, route) {
       </div>`;
     const panels = [
       counters +
-        '<div class="demo-heading"><h3>Recent activity</h3><button type="button" data-history>View all →</button></div>' +
-        rows +
-        usage,
-      title("Projects") + '<div class="repo-grid">' + rows + "</div>" + usage,
+        '<div class="demo-heading"><h3>Projects</h3><button type="button" data-history>Deployments →</button></div>' +
+        rows,
+      title("Projects") + '<div class="repo-grid">' + rows + "</div>",
       title("Production history") + rows,
       title("") + '<pre class="logs"></pre>' + usage,
       title("Members") + item("users", "Maya Chen · Owner") + item("users", "Alex Lee · Developer"),
       title("Workspace settings") +
         item("gh", "Git provider · GitHub") +
         item("box", "Production branch · main") +
-        '<button class="project" data-open="docs">Deployment guide →</button>',
+        '<a class="project" href="/docs">Deployment guide &rarr;</a>',
     ];
     screenArea.innerHTML = panels[index];
+    paintCards();
     updateWorkspace(true);
   }
 
   // Patch only changing values so the focused project and active tab stay intact.
   function updateWorkspace(initial = false) {
-    if (tab > 3) return;
+    if (selected >= 0 || tab > 3) return;
     const set = (node, value) => {
       if (node.textContent !== String(value)) node.textContent = value;
     };
@@ -809,7 +874,7 @@ export function mountLanding(page, route) {
       const badge = button.querySelector(".state");
       const pending = building === i;
       badge.classList.toggle("wait", pending);
-      const status = pending ? "Building" : "✓ Live";
+      const status = pending ? "Building" : "Live";
       if (!initial && badge.textContent !== status && !reduced.matches) {
         badge.animate(
           [
@@ -891,7 +956,7 @@ export function mountLanding(page, route) {
   }
 
   function tickWorkspace() {
-    if ($("#popup").open) return;
+    if (selected >= 0) return;
     tick++;
     if (building >= 0 && tick - changedAt[building] >= stages.length) {
       changedAt[building] = tick;
@@ -916,6 +981,13 @@ export function mountLanding(page, route) {
   }
   const dashboardObserver = new IntersectionObserver(([entry]) => {
     dashboardVisible = entry.isIntersecting;
+    if (dashboardVisible && !cards) {
+      void import("virtual:demo-art").then(module => {
+        if (disposed) return;
+        cards = module.default;
+        paintCards();
+      });
+    }
     scheduleWorkspace();
   });
   dashboardObserver.observe($(".console"));
@@ -935,287 +1007,26 @@ export function mountLanding(page, route) {
   });
   showScreen(0);
 
-  // Preview actions use sample projects. No login, external deployment or form submission.
-  const modal = $("#popup"),
-    detail = $("#detail");
-  let timer = 0,
-    project = 0,
-    branch = "main";
-  const action = (label, view, secondary = false) =>
-    '<button class="btn ' +
-    (secondary ? "lane-outline" : "fill") +
-    '" data-open="' +
-    view +
-    '">' +
-    label +
-    "</button>";
-  const row = (label, value) => '<div class="item">' + label + "<small>" + value + "</small></div>";
-  function render(title, html) {
-    clearTimeout(timer);
-    detail.innerHTML = '<h2 id="modal-title" tabindex="-1">' + title + "</h2>" + html;
-    if (!modal.open) modal.showModal();
-    modal.scrollTop = 0;
-    if (!detail.querySelector("#log")) $("#modal-title").focus({ preventScroll: true });
-  }
-  $("#dismiss").onclick = () => modal.close();
-  listen(modal, "click", (e) => {
-    if (e.target === modal) modal.close();
-  });
-  listen(modal, "close", () => clearTimeout(timer));
-  function stepPanel(i) {
-    render(
-      steps[i][0],
-      "<p>" +
-        steps[i][1] +
-        "</p>" +
-        (i === 3
-          ? action("Try a demo deployment", "start")
-          : '<button class="btn fill" data-step="' +
-            (i + 1) +
-            '">Next · ' +
-            steps[i + 1][0] +
-            "</button>") +
-        action("All steps", "docs", true),
-    );
-  }
-  function projectPanel(i) {
-    project = i;
-    render(
-      projects[i],
-      '<p class="notice">Sample project · ' +
-        activityText(i) +
-        "</p>" +
-        row("Repository", repositories[i]) +
-        row("Branch", "main") +
-        row("Build command", "npm run build") +
-        row("Output", "dist") +
-        projectDetails(i) +
-        action("Run demo deployment", "setup"),
-    );
-  }
-  const pushExample = `
-    <p>For a connected repo with auto-deploy and a GitHub webhook enabled, push to the branch you selected. This example uses <code>main</code> on <code>origin</code>.</p>
-    <div class="push-example">
-      <code>git push origin main</code>
-      <button type="button" data-copy-command>Copy</button>
-    </div>
-    <span class="copy-feedback" role="status"></span>`;
-  const pages = {
-    about: [
-      "About DeployLane",
-      "DeployLane takes your app from a GitHub push to a live URL. Review builds and manage deployments from one workspace.",
-      action("Explore the workspace", "workspace"),
-    ],
-    blog: [
-      "Your first deployment",
-      "Start with a repository and pick a branch. Check the build command, watch the build log, then open the release URL. Keep the previous successful build handy for rollbacks.",
-      action("Read the guide", "docs"),
-    ],
-
-    changes: [
-      "What’s new",
-      "The homepage now supports light and dark themes, remembers your preference, and respects reduced motion. Explore the sample projects in the interactive dashboard.",
-      action("Open dashboard", "workspace"),
-    ],
-    terms: [
-      "Preview terms",
-      "This is a design demo with simulated project data. It does not deploy real software, connect to accounts or make purchases.",
-    ],
-    privacy: [
-      "Privacy in this demo",
-      "The deployment preview uses sample data. Sign in opens the account flow. Newsletter signup opens your email app.",
-    ],
-    api: [
-      "Deploy with Git",
-      "Run this command from your local repository to publish your commits.",
-      pushExample + action("Read the guide", "docs"),
-    ],
-
-    get status() {
-      return [
-        "Project status",
-        "Sample workspace. Select a project to see its latest build.",
-        projects
-          .map(
-            (name, i) =>
-              '<button class="item" data-project="' +
-              i +
-              '">' +
-              name +
-              "<small>" +
-              activityText(i) +
-              "</small></button>",
-          )
-          .join(""),
-      ];
-    },
-  };
-  function openPanel(view) {
-    if (pages[view]) {
-      const [title, text, extra = ""] = pages[view];
-      render(title, "<p>" + text + "</p>" + extra);
-      return;
-    }
-    if (view === "rollback") {
-      restoreProject();
-      return;
-    }
-    if (view === "workspace") {
-      showScreen(0);
-      modal.close();
-      location.hash = "features";
-      $("#features").scrollIntoView();
-      return;
-    }
-    if (view === "docs") {
-      render(
-        "Deployment guide",
-        pushExample +
-          steps
-            .map(
-              ([title], i) =>
-                '<button class="item" data-step="' +
-                i +
-                '">0' +
-                (i + 1) +
-                " &nbsp; " +
-                title +
-                ' <svg aria-hidden="true" class="icon i-arrow"><use href="#i-arrow"></use></svg></button>',
-            )
-            .join("") +
-          action("Try a demo deployment", "start"),
-      );
-      return;
-    }
-    if (view === "start" || view === "github") {
-      render(
-        view === "github" ? "Connect GitHub" : "Start deploying",
-        (view === "github"
-          ? '<p>Import a repository from your GitHub account or explore the demo below.</p><button class="btn fill" data-route="deploy">Import from GitHub →</button><p>Sample repositories · No account access</p>'
-          : "<p>Choose a sample GitHub repository to try a deployment. This demo won’t access your account.</p>") +
-          repositories
-            .map(
-              (repo, i) =>
-                '<button class="item" data-repo="' +
-                i +
-                '"><span><svg aria-hidden="true" class="icon i-gh"><use href="#i-gh"></use></svg> &nbsp; ' +
-                repo +
-                '</span><small>Import <svg aria-hidden="true" class="icon i-arrow"><use href="#i-arrow"></use></svg></small></button>',
-            )
-            .join(""),
-      );
-      return;
-    }
-    if (view === "setup") {
-      render(
-        "Configure build",
-        row("Sample repository", repositories[project]) +
-          '<label for="branch">Branch</label><select id="branch"><option>main</option><option>staging</option></select>' +
-          row("Build command", "<code>npm run build</code>") +
-          row("Output directory", "dist") +
-          action("Run demo deployment", "run") +
-          action("Change repository", "start", true),
-      );
-      return;
-    }
-    if (view === "run") {
-      branch = $("#branch").value;
-      render(
-        "Deploying " + projects[project],
-        "<p>Demo build · " + branch + '</p><div role="status" id="log"></div>',
-      );
-      let i = 0;
-      function update() {
-        if (!modal.open || !$("#log")) return;
-        $("#log").insertAdjacentHTML(
-          "beforeend",
-          row(
-            ["Repository connected", "Build completed", "App deployed", "Live"][i],
-            '<b class="good">✓</b>',
-          ),
-        );
-        if (++i < 4) timer = setTimeout(update, reduced.matches ? 60 : 620);
-        else {
-          $("#modal-title").textContent = "Demo complete";
-          detail.insertAdjacentHTML(
-            "beforeend",
-            '<p class="notice">Simulated deployment only. No public URL was created.</p>' +
-              action("Open workspace", "workspace") +
-              action("Try another repository", "start", true),
-          );
-        }
-      }
-      update();
-    }
-  }
-  listen(page, "click", (e) => {
-    const b = e.target.closest("button");
+  const guides = ["start", "build", "deploy", "live"];
+  listen(page, "click", (event) => {
+    const b = event.target.closest("button");
     if (!b) return;
-    if (b.hasAttribute("data-copy-command")) {
-      const command = b.previousElementSibling.textContent;
-      const feedback = detail.querySelector(".copy-feedback");
-      navigator.clipboard?.writeText(command).then(
-        () => { feedback.textContent = "Command copied."; },
-        () => { feedback.textContent = "Select the command to copy it manually."; },
-      );
-      if (!navigator.clipboard) feedback.textContent = "Select the command to copy it manually.";
-      return;
-    }
-    if (b.dataset.route) {
-      route(b.dataset.route);
-      return;
-    }
-    const { step, open, repo, project: projectId, share } = b.dataset;
-    if (step !== undefined) stepPanel(Number(step));
-    if (open) openPanel(open);
-    if (repo !== undefined) {
-      project = Number(repo);
-      openPanel("setup");
-    }
-    if (projectId !== undefined) projectPanel(Number(projectId));
-    if (share) shareLink(share);
+    const { step, project } = b.dataset;
+    if (step !== undefined) location.assign("/docs#" + guides[Number(step)]);
+    else if (project !== undefined) projectPanel(Number(project));
+    else if (b.hasAttribute("data-back")) {
+      const previous = selected;
+      showScreen(tab);
+      screenArea.querySelector('[data-project="' + previous + '"]')?.focus({preventScroll:true});
+    } else if (b.hasAttribute("data-run")) releaseAction(false);
+    else if (b.hasAttribute("data-rollback")) releaseAction(true);
   });
-  if (location.hash === "#docs") openPanel("docs");
-  $("#newsletter").onsubmit = (e) => {
-    e.preventDefault();
-    const address = $("#email").value.trim();
-    location.href =
-      "mailto:hello@deploylane.online?subject=Subscribe%20to%20DeployLane%20updates&body=" +
-      encodeURIComponent("Please add " + address + " to the DeployLane updates list.");
-    $("#newsletter output").textContent = "Send the draft to finish. No email app? Request updates at hello@deploylane.online.";
-  };
-  let toastTimer;
-  function toast(message) {
-    clearTimeout(toastTimer);
-    $("#toast").textContent = message;
-    toastTimer = setTimeout(() => ($("#toast").textContent = ""), 3400);
-  }
-  async function shareLink(service) {
-    if (location.protocol === "file:") {
-      toast("Share the HTML file directly from your device.");
-      return;
-    }
-    const url = location.origin + location.pathname;
-    if (service === "copy") {
-      try {
-        await navigator.clipboard.writeText(url);
-        toast("Link copied.");
-      } catch {
-        window.prompt("Copy this link", url);
-      }
-      return;
-    }
-    const base =
-      service === "x"
-        ? "https://twitter.com/intent/tweet?url="
-        : "https://www.linkedin.com/sharing/share-offsite/?url=";
-    window.open(base + encodeURIComponent(url), "_blank", "noopener,noreferrer");
-  }
-
-  return () => {
-    cleanup.forEach((fn) => fn());
-    clearTimeout(timer);
-    clearTimeout(toastTimer);
-    [favicon.href, favicon.type, meta.content] = original;
-  };
+  const legacy = new Map(Object.entries({
+    docs: "/docs", blog: "/docs#start", privacy: "/privacy", terms: "/terms",
+    about: "/about", api: "/docs#push", status: "/troubleshooting",
+    changes: "https://github.com/Jatinnn-ui/DeployLane/commits/master/"
+  }));
+  const redirect = legacy.get(location.hash.slice(1));
+  if (redirect) location.replace(redirect);
+  return dispose;
 }

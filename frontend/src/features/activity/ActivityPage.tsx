@@ -1,3 +1,4 @@
+import { useProjects } from '@/api/projects';
 import { Activity, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useActivityFeed } from '@/api/platform';
@@ -12,6 +13,7 @@ import { ActivityList } from '@/features/activity/ActivityList';
 export function ActivityPage() {
   const [page, setPage] = useState(0);
   const { selected: workspace } = useWorkspaceScope();
+  const { data: projects } = useProjects(workspace?.id);
   const { data, isLoading, isFetching, error, refetch } = useActivityFeed(workspace ? { kind: 'workspace', id: workspace.id } : { kind: 'global' }, page);
 
   return (
@@ -44,7 +46,7 @@ export function ActivityPage() {
               description="Import a repository or deploy something to start the trail."
             />
           ) : (
-            <ActivityList entries={data.items} />
+            <ActivityList entries={data.items} projects={projects?.items} />
           )}
         </CardBody>
         {data && data.totalPages > 1 ? (

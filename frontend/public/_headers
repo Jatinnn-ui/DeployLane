@@ -1,0 +1,42 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'none'
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+/app
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/login
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/dashboard
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/activity
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/account
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/projects
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/projects/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/workspaces/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/deployments
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/deployments/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/invite/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/r/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store

@@ -39,12 +39,21 @@ function readInitialTheme(): Theme {
   return DEFAULT_THEME;
 }
 
+let restoreTransitions = 0;
+
 function applyTheme(theme: Theme) {
   if (typeof document === 'undefined') return;
 
-  document.documentElement.dataset.theme = theme;
-  const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-  if (favicon) favicon.href = '/landing/lane/tab-' + theme + '.svg';
+  const root = document.documentElement;
+  // Keep the CSS palette and React's workspace theme in the same paint.
+  if (root.dataset.theme !== theme && typeof requestAnimationFrame === 'function') {
+    cancelAnimationFrame(restoreTransitions);
+    root.classList.add('dl-theme-changing');
+    restoreTransitions = requestAnimationFrame(() => {
+      restoreTransitions = requestAnimationFrame(() => root.classList.remove('dl-theme-changing'));
+    });
+  }
+  root.dataset.theme = theme;
 
   // Keeps native form controls, scrollbars and the browser chrome in step.
   const meta = document.querySelector('meta[name="color-scheme"]');

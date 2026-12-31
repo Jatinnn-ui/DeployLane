@@ -173,7 +173,7 @@ export function AllDeploymentsPage() {
                         {formatDuration(d.durationMs)}
                       </span>
                       <time dateTime={d.createdAt} title={new Date(d.createdAt).toLocaleString()}>
-                        {relativeTime(d.createdAt)}
+                        <time dateTime={d.createdAt} title={new Date(d.createdAt).toLocaleString()}>{relativeTime(d.createdAt)}</time>
                       </time>
                     </Link>
                     <Link

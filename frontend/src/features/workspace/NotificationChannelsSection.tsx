@@ -1,3 +1,4 @@
+import { Bell } from 'lucide-react';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -101,7 +102,7 @@ export function NotificationChannelsSection({
   return (
     <Card>
       <CardHeader
-        title="Deployment notifications"
+        icon={<Bell size={16} />} title="Deployment notifications"
         description="Send deployment results to Slack or Discord."
       />
       <CardBody className="space-y-5">

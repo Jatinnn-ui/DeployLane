@@ -341,7 +341,7 @@ function SocketIndicator({ state }: { state?: SocketState }) {
     state === 'open' ? 'success' : state === 'connecting' ? 'warning' : state === 'error' ? 'danger' : 'neutral';
   const label =
     state === 'open'
-      ? 'Live'
+      ? 'Stream connected'
       : state === 'connecting'
         ? 'Connecting'
         : state === 'error'

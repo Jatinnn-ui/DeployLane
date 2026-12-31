@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { SectionLoader } from '@/components/ui/app-loader';
+import { Suspense, useState, useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -195,7 +196,7 @@ export function AppShell() {
       <div id="scrim" hidden={!drawer} onClick={() => setDrawer(false)} />
       <aside id="sidebar" inert={mobile && !drawer} aria-label="Workspace sidebar">
         <div className="brandRow">
-          <Link className="logo" to={'/dashboard' + scope} aria-label="DeployLane home" />
+          <a className="logo" href="/" aria-label="DeployLane home" />
           <button
             className="square"
             data-act="dismissNav"
@@ -299,7 +300,7 @@ export function AppShell() {
             >
               {mobile ? <Menu className="ic" /> : <PanelLeft className="ic" />}
             </button>
-            <Link className="logo smallBrand" to={'/dashboard' + scope} aria-label="DeployLane home" />
+            <a className="logo smallBrand" href="/" aria-label="DeployLane home" />
             <span className="barSep" />
             {!mobile && workspaceMenu}
             <div className="utilities">
@@ -328,12 +329,12 @@ export function AppShell() {
         </div>
         {dash ? (
           <main className="wrap" id="main">
-            <Outlet context={{ pins, togglePin }} />
+            <Suspense fallback={<SectionLoader />}><Outlet context={{ pins, togglePin }} /></Suspense>
           </main>
         ) : (
           <div className="app-page">
             <main id="main" className="workspace-view">
-              <Outlet context={{ projects: data?.items, scope }} />
+              <Suspense fallback={<SectionLoader />}><Outlet context={{ projects: data?.items, scope }} /></Suspense>
             </main>
           </div>
         )}

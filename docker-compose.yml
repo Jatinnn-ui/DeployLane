@@ -32,11 +32,11 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-deployforge}
       POSTGRES_USER: ${POSTGRES_USER:-deployforge}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deployforge_local_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       # Deterministic collation so index behaviour matches production images.
       POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C'
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -55,7 +55,7 @@ services:
     # the database is the source of truth. AOF is enabled anyway so a restart does not lose a queued job.
     command: ['redis-server', '--appendonly', 'yes', '--save', '60', '1']
     ports:
-      - '${REDIS_PORT:-6379}:6379'
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
     volumes:
       - redis-data:/data
     healthcheck:
@@ -80,11 +80,13 @@ services:
     environment:
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-deployforge}
       DATABASE_USERNAME: ${POSTGRES_USER:-deployforge}
-      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-deployforge_local_password}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required - run scripts/generate-secrets.sh}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY is required - run scripts/generate-secrets.sh}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}

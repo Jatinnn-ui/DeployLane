@@ -132,15 +132,18 @@ function startMetal(button, canvas, reduced) {
   }
   const title = button.closest(".hero")?.querySelector("#headline em");
   const loginButton = button.closest(".dl-login") !== null;
+  const interactiveOnly = !loginButton && !title;
   const finish = title && titleFinish(title, canvas, refresh);
   let frame = 0, previous = 0, lightX = -0.12, pointerX = null, visible = true;
   function follow(event) {
     if (event.pointerType !== "mouse" || reduced.matches) return;
     const bounds = button.getBoundingClientRect();
     pointerX = (event.clientX - bounds.left) / bounds.width;
+    if (interactiveOnly && !frame) refresh();
   }
   function release() {
     pointerX = null;
+    if (interactiveOnly) refresh();
   }
   let lastLight;
   function draw(now) {
@@ -150,6 +153,8 @@ function startMetal(button, canvas, reduced) {
       const dt = Math.min(60, now - previous) * 0.001;
       if (pointerX !== null) {
         lightX += (pointerX - lightX) * (1 - Math.exp(-9 * dt));
+      } else if (interactiveOnly) {
+        lightX = -0.12;
       } else if (loginButton) {
         lightX += dt * 0.35;
         if (lightX > 1.15) lightX -= 1.3;
@@ -170,7 +175,9 @@ function startMetal(button, canvas, reduced) {
       finish?.paint(next);
       lastLight = next;
     }
-    if (!reduced.matches) frame = requestAnimationFrame(draw);
+    if (!reduced.matches && (!interactiveOnly || Math.abs(lightX - (pointerX ?? -0.12)) > 0.001)) {
+      frame = requestAnimationFrame(draw);
+    }
   }
   function refresh() {
     lastLight = undefined;

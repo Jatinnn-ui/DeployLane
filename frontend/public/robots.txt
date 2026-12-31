@@ -1,4 +1,4 @@
-# DeployLane — allow all crawlers on the marketing site.
+# Public pages are searchable. Cloudflare manages additional crawler controls.
 User-agent: *
 Allow: /
 
@@ -10,5 +10,16 @@ Disallow: /activity
 Disallow: /account
 Disallow: /workspaces
 Disallow: /login
+Disallow: /api/
+Disallow: /auth/
+Disallow: /ws/
+Disallow: /invite/
+Disallow: /r/
+Disallow: /app.html
+
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+Disallow: /
 
 Sitemap: https://deploylane.online/sitemap.xml

@@ -1,12 +1,19 @@
 (() => {
   const template = document.getElementById("landing-page");
   if (location.pathname !== "/") {
-    template.remove();
+    template?.remove();
     return;
   }
-  const page = template.content.firstElementChild;
+  const page = template?.content.firstElementChild ?? document.querySelector("#root > .lane-site");
   page.dataset.theme = document.documentElement.dataset.theme || "dark";
-  template.replaceWith(template.content);
+  const dark = page.dataset.theme === "dark";
+  const hero = page.querySelector(dark ? ".machine .gunmetal" : ".machine .silver");
+  if (dark) {
+    const source = page.querySelector("[data-machine-set]");
+    source.srcset = source.dataset.machineSet;
+  }
+  hero.src = hero.dataset.machine;
+  if (template) template.replaceWith(template.content);
   // Handle input during the gap between parsing and module execution.
   const controller = new AbortController();
   page.addEventListener("landing-ready", () => controller.abort(), { once: true });

@@ -30,6 +30,28 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class DeployForgeApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(DeployForgeApplication.class, args);
+        SpringApplication app = new SpringApplication(DeployForgeApplication.class);
+        app.addInitializers(context -> validateSecrets(context.getEnvironment()));
+        app.run(args);
+    }
+
+    static void validateSecrets(org.springframework.core.env.Environment env) {
+        String db = env.getProperty("spring.datasource.password", "");
+        String jwt = env.getProperty("deployforge.security.jwt-secret", "");
+        String key = env.getProperty("deployforge.security.encryption-key", "");
+        requireSecret("DATABASE_PASSWORD", db, 32);
+        requireSecret("JWT_SECRET", jwt, 32);
+        requireSecret("ENCRYPTION_KEY", key, 32);
+        if (db.equals(jwt) || db.equals(key) || jwt.equals(key)) {
+            throw new IllegalStateException("Database, JWT and encryption secrets must be independent");
+        }
+    }
+
+    private static void requireSecret(String name, String value, int minimum) {
+        if (value.isBlank() || value.length() < minimum || value.startsWith("CHANGE_ME")
+                || value.startsWith("deployforge_local_")
+                || value.chars().distinct().count() < 8) {
+            throw new IllegalStateException(name + " must be independently generated with scripts/generate-secrets");
+        }
     }
 }

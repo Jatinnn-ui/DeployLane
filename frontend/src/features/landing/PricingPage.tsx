@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import {
   ArrowRight,
   Check,
@@ -10,20 +9,12 @@ import { LandingFooter } from './components/LandingFooter';
 import { LandingNav } from './components/LandingNav';
 import { Wordmark } from './components/Wordmark';
 
-/* ─────────────────────────────────────────────────────────────
-   Pricing page.
-
-   DeployLane is free during the beta. Rather than invent dollar
-   figures, every plan shows "Free" today, with the future paid
-   intent noted as "then …" so the value ladder is still clear.
-   ───────────────────────────────────────────────────────────── */
 
 interface Plan {
   id: string;
   name: string;
   art: string;
   tagline: string;
-  /** Shown large. During beta everything is Free. */
   price: string;
   /** Small note under the price, e.g. future intent. */
   note: string;
@@ -41,7 +32,7 @@ const PLANS: Plan[] = [
     art: 'build',
     tagline: 'For side projects, prototypes and learning.',
     price: 'Free',
-    note: 'Free forever',
+    note: 'Available now',
     cta: 'Start building',
     href: '/login',
     features: [
@@ -49,7 +40,7 @@ const PLANS: Plan[] = [
       'Deploy from GitHub',
       'Automatic Docker builds',
       'Live build logs',
-      'deploylane.app subdomain',
+      'deploylane.online subdomain',
       'Community support',
     ],
   },
@@ -81,7 +72,7 @@ const PLANS: Plan[] = [
     tagline: 'For teams that ship together.',
     price: 'Soon',
     note: 'Coming soon',
-    cta: 'Talk to us',
+    cta: 'Coming soon',
     href: 'mailto:contact.deploylane@gmail.com',
     comingSoon: true,
     features: [
@@ -111,11 +102,11 @@ const COMPARISON: Array<{ feature: string; hobby: boolean | string; pro: boolean
 const FAQ: Array<{ q: string; a: string }> = [
   {
     q: 'Is DeployLane really free right now?',
-    a: 'Yes. DeployLane is in beta and every plan is completely free while we build. No credit card, no trial timer — just connect a repo and deploy.',
+    a: 'Yes. DeployLane is in beta and the Free plan is available now. No credit card, no trial timer — just connect a repo and deploy.',
   },
   {
     q: 'Will you charge later?',
-    a: 'Eventually Pro and Team will move to paid plans, but the Hobby tier stays free forever, and beta users get grandfathered pricing when that happens.',
+    a: 'Pro and Team are coming soon. Pricing will be announced before launch.',
   },
   {
     q: 'What happens when a build fails?',
@@ -123,7 +114,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Can I bring my own domain?',
-    a: 'Pro and Team include custom domains with automatic HTTPS. Hobby projects get a deploylane.app subdomain.',
+    a: 'Pro and Team include custom domains with automatic HTTPS. Free projects get a deploylane.online subdomain.',
   },
 ];
 
@@ -142,13 +133,6 @@ function Cell({ value }: { value: boolean | string }) {
 export function PricingPage() {
   const { data: livePlans } = usePlans();
 
-  useEffect(() => {
-    const previous = document.title;
-    document.title = 'Pricing — DeployLane';
-    return () => {
-      document.title = previous;
-    };
-  }, []);
 
   // Keep the free tier's project count in sync with the backend limit so marketing never lies.
   const freeMax = livePlans?.find((p) => p.id === 'FREE')?.maxProjects;
@@ -191,7 +175,7 @@ export function PricingPage() {
               Pricing that <span className="text-accent">grows</span> with you.
             </h1>
             <p className="mx-auto mt-5 max-w-[34em] text-[14px] leading-[1.65] text-content-secondary sm:text-[15px]">
-              Every DeployLane plan is free during the beta. Real deployments — clone, build,
+              Start with Free today. Pro and Team are coming soon. Real deployments — clone, build,
               containerize, health-check and publish a live URL — at zero cost while we grow.
             </p>
           </div>
@@ -299,7 +283,7 @@ export function PricingPage() {
               <span className="text-[11px] font-semibold uppercase tracking-wider text-content-muted">
                 Feature
               </span>
-              {['Hobby', 'Pro', 'Team'].map((name) => (
+              {['Free', 'Pro', 'Team'].map((name) => (
                 <span
                   key={name}
                   className={`text-center text-[12.5px] font-bold ${

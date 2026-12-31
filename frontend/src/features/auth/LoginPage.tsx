@@ -40,7 +40,8 @@ export function LoginPage() {
   const { data: config, isFetching, error, refetch } = useAuthConfig();
   const [searchParams, setSearchParams] = useSearchParams();
   const loginError = searchParams.get('error');
-  const returnTo = searchParams.get('returnTo') ?? '/dashboard';
+  const target = searchParams.get('returnTo') ?? '';
+  const returnTo = /^\/(?![\/\\])/.test(target) && !/[\r\n\t]/.test(target) ? target : '/dashboard';
 
   useEffect(() => {
     if (!loginError) return;
@@ -175,7 +176,7 @@ export function LoginPage() {
               <a href="/">
                 <ArrowLeft size={16} /> Back to home
               </a>
-              <a href="/#docs">
+              <a href="/docs">
                 Docs <ArrowUpRight size={16} />
               </a>
             </>

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { useAiChat } from '@/api/deployments';
+import { useAiChat, useDeployments } from '@/api/deployments';
 import { useAiStatus, useAiTools } from '@/api/platform';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -57,6 +57,13 @@ const QUICK_ACTIONS = [
  */
 export function AiPage() {
   const { project } = useOutletContext<{ project: Project }>();
+  const { data: history, isPlaceholderData } = useDeployments(project.id);
+  const releases = isPlaceholderData ? [] : history?.items ?? [];
+  const actions = QUICK_ACTIONS.filter(({ icon }) => {
+    if (icon === Wrench) return releases[0]?.status === "FAILED";
+    if (icon === GitCompare) return releases.length >= 2;
+    return releases.length > 0;
+  });
   const { data: status } = useAiStatus();
   const { data: tools } = useAiTools();
   const chat = useAiChat(project.id);
@@ -126,7 +133,7 @@ export function AiPage() {
             <div className="assistant-notice">
               <Bot size={18} aria-hidden />
               <div><strong>Local rules are active</strong>
-                <p>To use a model, configure <code>AI_PROVIDER</code> and its API key on the server.</p>
+                <p>Answers use built-in checks for deployments, logs and resource usage.</p>
               </div>
             </div>
           ) : null}
@@ -138,7 +145,7 @@ export function AiPage() {
                   Ask about a failure, a slow build or the current state of the service.
                 </p>
                 <div className="quick-prompts grid gap-2 sm:grid-cols-2">
-                  {QUICK_ACTIONS.map((action) => (
+                  {actions.map((action) => (
                     <button
                       key={action.label}
                       type="button"
@@ -205,7 +212,7 @@ export function AiPage() {
 
       <aside className="space-y-6">
         <Card>
-          <CardHeader title="Available tools" description="Read-only access to project data" />
+          <CardHeader icon={<Wrench size={16} />} title="Available tools" description="Read-only access to project data" />
           <CardBody className="assistant-tools">
             {(tools ?? []).map((tool) => (
               <p title={tool} key={tool} className="font-mono text-[11px] text-content-secondary">
@@ -216,7 +223,7 @@ export function AiPage() {
         </Card>
 
         <Card>
-          <CardHeader title="What the assistant cannot do" />
+          <CardHeader icon={<Bot size={16} />} title="Assistant limits" />
           <CardBody>
             <ul className="space-y-2 text-[12px] leading-relaxed text-content-secondary">
               <li>· Run shell commands or scripts</li>

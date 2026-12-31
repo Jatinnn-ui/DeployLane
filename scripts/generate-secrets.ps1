@@ -52,12 +52,15 @@ $jwtSecret = New-RandomBase64 48
 $encryptionKey = New-RandomBase64 32
 
 $content = Get-Content -Raw -LiteralPath $examplePath
+$databaseSecret = New-RandomBase64 36
+$content = $content -replace '(?m)^POSTGRES_PASSWORD=.*$', "POSTGRES_PASSWORD=$databaseSecret"
+$content = $content -replace '(?m)^DATABASE_PASSWORD=.*$', "DATABASE_PASSWORD=$databaseSecret"
 $content = $content -replace '(?m)^JWT_SECRET=.*$', "JWT_SECRET=$jwtSecret"
 $content = $content -replace '(?m)^ENCRYPTION_KEY=.*$', "ENCRYPTION_KEY=$encryptionKey"
 
 Set-Content -LiteralPath $envPath -Value $content -NoNewline
 
-Write-Host "Wrote $envPath with generated JWT_SECRET and ENCRYPTION_KEY." -ForegroundColor Green
+Write-Host "Wrote $envPath with generated database, JWT and encryption secrets." -ForegroundColor Green
 Write-Host ""
 Write-Host "Next steps:" -ForegroundColor Cyan
 Write-Host "  1. Create a GitHub OAuth app and set GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET."

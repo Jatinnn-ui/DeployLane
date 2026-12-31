@@ -1,3 +1,4 @@
+import { SectionLoader } from '@/components/ui/app-loader';
 import { ReleaseFlow } from '@/features/deployments/ReleaseFlow';
 import { GithubIcon } from '@/components/icons/GithubIcon';
 import {
@@ -12,7 +13,7 @@ import {
   Settings,
   Sparkles,
 } from 'lucide-react';
-import { useLayoutEffect, useRef } from 'react';
+import { Suspense, useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { useProject } from '@/api/projects';
 import { Badge } from '@/components/ui/badge';
@@ -81,7 +82,7 @@ export function ProjectLayout() {
             {project.status !== 'ACTIVE' ? (
               <Badge tone={project.status === 'ARCHIVED' ? 'danger' : 'warning'}>{project.status}</Badge>
             ) : null}
-            {latest ? <DeploymentStatusIndicator status={latest.status} /> : null}
+            {latest ? <span className="inline-flex items-center gap-1 text-xs text-content-secondary">Latest build <DeploymentStatusIndicator status={latest.status} /></span> : null}
           </div>
 
           <div className="project-source">
@@ -142,7 +143,7 @@ export function ProjectLayout() {
       </nav>
 
       <div className="project-content">
-        <Outlet context={{ project }} />
+        <Suspense fallback={<SectionLoader />}><Outlet context={{ project }} /></Suspense>
       </div>
     </div>
   );

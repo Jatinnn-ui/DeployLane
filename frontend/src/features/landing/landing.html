@@ -1,5 +1,6 @@
 <svg class="library" width="0" height="0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
+    <!-- brand symbol -->
     <symbol id="i-gh" viewBox="0 0 24 24">
       <path
         fill="currentColor"
@@ -88,14 +89,9 @@
 <header class="lane-nav">
   <div class="shell header">
     <a class="wordmark" href="#top" aria-label="DeployLane home"
-      ><img class="brand-dark" src="/landing/lane/logo-dark.svg" alt="DeployLane" /><img
-        class="brand-light"
-        src="/landing/lane/logo-light.svg"
-        alt="DeployLane"
-    /></a>
+      ><svg class="brand-logo" role="img" aria-label="DeployLane" viewBox="-3 0 672 144"><use href="#lane-brand"></use></svg></a>
     <nav class="primary" id="menu" aria-label="Main">
-      <a href="#features">Features</a><a href="#how">How it works</a
-      ><a href="#pricing">Pricing</a><button data-open="docs">Docs</button>
+      <a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="/docs">Docs</a>
       <button class="small-only" data-route="signin">Sign in</button
       ><button class="small-only metal-fill" data-route="deploy"><canvas aria-hidden="true"></canvas>Start Deploying →</button>
     </nav>
@@ -136,7 +132,7 @@
           Start Deploying
           <svg aria-hidden="true" class="icon i-arrow"><use href="#i-arrow"></use></svg>
         </button>
-        <button class="btn lane-outline metal-outline" data-open="github" aria-haspopup="dialog">
+        <button class="btn lane-outline metal-outline" data-route="deploy">
           <svg aria-hidden="true" class="icon i-gh"><use href="#i-gh"></use></svg> Connect GitHub
         </button>
       </div>
@@ -149,10 +145,10 @@
         <div class="floating">
           <div class="machine" role="img" aria-label="DeployLane server">
             <picture>
-              <source media="(max-width: 720px)" srcset="/landing/lane/machine-dark-small.webp" />
-              <img class="gunmetal" src="/landing/lane/machine-dark.webp" width="1480" height="990" alt="" fetchpriority="low" />
+              <source media="(max-width: 720px)" data-machine-set="/landing/lane/machine-dark-small.webp" />
+              <img class="gunmetal" data-machine="/landing/lane/machine-dark.webp" width="1480" height="990" alt="" fetchpriority="low" />
             </picture>
-            <img class="silver" src="/landing/lane/machine-light.webp" width="1480" height="990" alt="" fetchpriority="low" />
+            <img class="silver" data-machine="/landing/lane/machine-light.webp" width="1480" height="990" alt="" fetchpriority="low" />
             <!-- appliance -->
           </div>
         </div>
@@ -258,7 +254,7 @@
         </div>
         <div class="pipe-card pipe-release" data-phase="production">
           <div class="pipe-row pipe-caption">Production<span class="pipe-state">Live</span></div>
-          <strong>go.deploylane.app</strong>
+          <strong>demo.deploylane.online</strong>
           <div class="pipe-row pipe-caption">
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
               <path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z" />
@@ -360,11 +356,8 @@
     <div class="shell split">
       <div class="console reveal" aria-label="Demo project dashboard">
         <div class="console-top">
-          <span class="wordmark"
-            ><img class="brand-dark" src="/landing/lane/logo-dark.svg" alt="DeployLane" /><img
-              class="brand-light"
-              src="/landing/lane/logo-light.svg"
-              alt="DeployLane" /></span
+          <a class="wordmark" href="#top" aria-label="DeployLane home"
+            ><svg class="brand-logo" role="img" aria-label="DeployLane" viewBox="-3 0 672 144"><use href="#lane-brand"></use></svg></a
           ><span id="screen-title">Overview</span>
           <span class="demo-label">Demo</span>
         </div>
@@ -393,6 +386,7 @@
         </div>
       </div>
       <div class="benefits reveal">
+        <span class="tag">Features</span>
         <h2 id="control">Track each build and roll back a release.</h2>
         <ul>
           <li>
@@ -462,16 +456,34 @@
         <div class="pricing-plan-top"><div><h3>Pro</h3><p>More power for developers shipping real products.</p></div><img src="/landing/lane/deploy.webp" alt="" loading="lazy" width="800" height="800" /></div>
         <p class="pricing-amount pricing-custom">Soon</p>
         <ul><li>Unlimited projects</li><li>Auto-deploy on git push</li><li>AI failure analysis</li><li>Custom domains + HTTPS</li><li>Priority build queue</li></ul>
-        <button class="btn fill pricing-brushed pricing-action" data-route="pricing">Explore Pro <svg aria-hidden="true" class="icon i-arrow"><use href="#i-arrow"></use></svg></button>
+        <button class="btn fill pricing-brushed pricing-action" data-route="pro">Explore Pro <svg aria-hidden="true" class="icon i-arrow"><use href="#i-arrow"></use></svg></button>
       </article>
       <article class="pricing-plan">
         <div class="pricing-plan-top"><div><h3>Team</h3><p>Collaboration and control for teams that ship together.</p></div><img src="/landing/lane/live.webp" alt="" loading="lazy" width="800" height="800" /></div>
         <p class="pricing-amount pricing-custom">Soon</p>
         <ul><li>Everything in Pro</li><li>Team workspaces &amp; roles</li><li>Preview deployments</li><li>Deployment approvals</li><li>Dedicated support</li></ul>
-        <button class="btn lane-outline metal-outline pricing-action" data-route="pricing">Explore Team <svg aria-hidden="true" class="icon i-arrow"><use href="#i-arrow"></use></svg></button>
+        <button class="btn lane-outline metal-outline pricing-action" data-route="team">Explore Team <svg aria-hidden="true" class="icon i-arrow"><use href="#i-arrow"></use></svg></button>
       </article>
     </div>
     <p class="pricing-note">Free while in beta. Pro and Team pricing will be announced later.</p>
+  </section>
+  <section class="shell lane-faq" id="faq" aria-labelledby="faq-heading">
+    <div class="pricing-heading"><span class="tag">FAQ</span>
+      <h2 id="faq-heading">Frequently asked <em>questions</em></h2>
+    </div>
+    <div class="faq-list">
+      <details><summary>What does DeployLane do?</summary><p>DeployLane (deploylane.online) is a deployment platform for GitHub projects and file uploads. It builds a connected GitHub repository or uploaded project into a Docker image, starts a container and checks its health. Open the deployment timeline to see which step succeeded or failed.</p></details>
+      <details><summary>Which frameworks can DeployLane detect?</summary><p>Detection includes Next.js, React with Vite, Create React App, Vue, Astro, SvelteKit, Express, NestJS, Spring Boot with Maven or Gradle, Flask, Django and static sites. Review the suggested build and start commands for your repository.</p></details>
+      <details><summary>How do I deploy from GitHub?</summary><p>Connect GitHub, choose an accessible repository and select a branch. Review the project settings before deploying. Automatic deployments require a configured GitHub webhook and auto-deploy enabled for the selected branch.</p></details>
+      <details><summary>Can I use my own Dockerfile?</summary><p>Yes. A Dockerfile at the project root can define the build. Make sure the application listens on the configured container port and accepts connections on all container interfaces.</p></details>
+      <details><summary>Where do I set environment variables?</summary><p>Open the project’s Environment tab, select the environment and add key-value pairs. Deploy again to apply changes to a new container. Keep secrets out of Git and browser bundles.</p></details>
+      <details><summary>Can I use a custom domain?</summary><p>Project Settings lets you add a hostname and view a DNS TXT challenge. Ownership verification and traffic routing are separate steps. Serving the hostname also requires DNS routing and a configured proxy.</p></details>
+      <details><summary>Where can I find deployment logs?</summary><p>Select a deployment to see its timeline and available logs. Filter by text, level or source. An empty history means no saved lines are available in that view.</p></details>
+      <details><summary>How does AI error analysis work?</summary><p>A failed deployment can show evidence and suggested fixes. Built-in rules work without an external model. Model-based analysis depends on server configuration. Check suggestions against the original logs.</p></details>
+      <details><summary>How does DeployLane protect project secrets?</summary><p>Environment values are encrypted before storage. Workspace permissions control access to projects and configuration. Applications can still print sensitive data, so avoid logging credentials or publishing them as frontend variables.</p></details>
+      <details><summary>What does DeployLane cost?</summary><p>The Free plan is available now. Pro and Team are listed as coming soon. Check the pricing page for current project limits and plan availability.</p></details>
+      <p class="faq-links"><a href="/docs">Deployment guide</a> · <a href="/troubleshooting">Troubleshooting</a> · <a href="/pricing">Compare plans</a></p>
+    </div>
   </section>
   <section class="shell cta reveal" aria-labelledby="end-title">
     <glyph-card-black
@@ -505,7 +517,7 @@
         Start Deploying
         <svg aria-hidden="true" class="icon i-arrow"><use href="#i-arrow"></use></svg>
       </button>
-      <button class="btn lane-outline metal-outline" data-open="github" aria-haspopup="dialog">
+      <button class="btn lane-outline metal-outline" data-route="deploy">
         <svg aria-hidden="true" class="icon i-gh"><use href="#i-gh"></use></svg> Connect GitHub
       </button>
     </div>
@@ -516,11 +528,7 @@
   <div class="foot-grid">
     <div class="subscribe">
       <a href="#top" class="wordmark"
-        ><img class="brand-dark" src="/landing/lane/logo-dark.svg" alt="DeployLane" /><img
-          class="brand-light"
-          src="/landing/lane/logo-light.svg"
-          alt="DeployLane"
-      /></a>
+        ><svg class="brand-logo" role="img" aria-label="DeployLane" viewBox="-3 0 672 144"><use href="#lane-brand"></use></svg></a>
       <p>
         The deployment platform that turns a git push into a live URL. Built for developers who’d rather
         ship than configure.
@@ -561,18 +569,17 @@
     </div>
     <div>
       <h3>Product</h3>
-      <a href="#features">Features</a><a href="#how">How it works</a
-      ><a href="#pricing">Pricing</a><button data-open="changes">Changelog</button>
+      <a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="https://github.com/Jatinnn-ui/DeployLane/commits/master/">What&#8217;s new</a>
     </div>
     <div>
       <h3>Resources</h3>
-      <button data-open="docs">Documentation</button><button data-route="github">GitHub</button
-      ><button data-open="api">Git commands</button><button data-open="status">Demo status</button>
+      <a href="/docs">Documentation</a><a href="#faq">FAQ</a><button data-route="github">GitHub</button
+      ><a href="/docs#push">Git commands</a><a href="/troubleshooting">Troubleshooting</a>
     </div>
     <div>
       <h3>Company</h3>
-      <button data-open="about">About</button><button data-open="blog">Blog</button
-      ><button data-open="privacy">Privacy</button><button data-route="contact">Contact</button>
+      <a href="/about">About</a><a href="/docs#start">First deployment</a>
+      <a href="/privacy">Privacy</a><a href="mailto:contact.deploylane@gmail.com">Contact</a>
     </div>
   </div>
   <a href="#top" class="signature vfoot-stage" aria-label="DeployLane, back to top">
@@ -580,24 +587,8 @@
     <span class="signature-icon"></span><span class="signature-name"></span>
   </a>
   <div class="bottom">
-    <span>© 2026 DeployLane. Built for developers.</span><button data-open="terms">Terms</button
-    ><button data-open="privacy">Privacy</button><a href="#infrastructure">Security</a>
+    <span>© 2026 DeployLane. Built for developers.</span><a href="/terms">Service information</a><a href="/privacy">Privacy</a><a href="#infrastructure">Infrastructure</a>
   </div>
   </div>
 </footer>
-<dialog id="popup" aria-labelledby="modal-title">
-  <div class="dialog-pad">
-    <div class="dialog-head">
-      <span class="wordmark"
-        ><img class="brand-dark" src="/landing/lane/logo-dark.svg" alt="DeployLane" /><img
-          class="brand-light"
-          src="/landing/lane/logo-light.svg"
-          alt="DeployLane" /></span
-      ><button class="round" aria-label="Close dialog" id="dismiss">
-        <svg aria-hidden="true" class="icon i-close"><use href="#i-close"></use></svg>
-      </button>
-    </div>
-    <div id="detail"></div>
-  </div>
-</dialog>
 <div id="toast" role="status"></div>

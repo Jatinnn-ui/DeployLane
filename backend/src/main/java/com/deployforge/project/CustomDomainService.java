@@ -22,10 +22,12 @@ public class CustomDomainService {
 
     private final CustomDomainRepository customDomainRepository;
     private final DeployForgeProperties properties;
+    private final DomainProof proof;
 
-    public CustomDomainService(CustomDomainRepository customDomainRepository, DeployForgeProperties properties) {
+    public CustomDomainService(CustomDomainRepository customDomainRepository, DeployForgeProperties properties, DomainProof proof) {
         this.customDomainRepository = customDomainRepository;
         this.properties = properties;
+        this.proof = proof;
     }
 
     /**
@@ -37,7 +39,6 @@ public class CustomDomainService {
      */
     @Transactional
     public CustomDomain addCustomDomain(UUID projectId, String rawDomainName) {
-        log.info("custom_domain_add_attempt projectId={} rawDomain=[{}]", projectId, rawDomainName);
 
         // Clean up common copy-paste mistakes (http:// prefix, trailing slash, path, spaces,
         // uppercase) instead of rejecting them outright. This mirrors how Vercel/Netlify behave and
@@ -46,7 +47,6 @@ public class CustomDomainService {
 
         // Validate domain syntax after normalization.
         if (domainName == null || domainName.isBlank() || !isDomainNameValid(domainName)) {
-            log.warn("custom_domain_add_rejected reason=invalid_syntax raw=[{}] normalized=[{}]", rawDomainName, domainName);
             throw new CustomDomainException(
                     "That doesn't look like a valid domain. Enter a hostname like app.example.com.");
         }
@@ -79,8 +79,7 @@ public class CustomDomainService {
     }
 
     /**
-     * Verifies a domain. For MVP, we auto-verify without DNS check. In production, you'd query DNS
-     * for the TXT record. The status changes to VERIFIED.
+     * Verify ownership before allowing a pending hostname to change state.
      *
      * @throws CustomDomainException if domain not found or already verified
      */
@@ -100,8 +99,11 @@ public class CustomDomainService {
                     "Domain status is " + domain.getStatus() + "; expected PENDING_VERIFICATION");
         }
 
-        // For MVP: auto-verify without DNS check (DNS library not yet integrated).
-        // In production, you'd query DNS for the TXT record and validate it.
+        String token = domain.getVerificationToken();
+        if (!proof.matches(buildVerificationRecordName(domain.getDomainName(), token),
+                buildVerificationTxtValue(token))) {
+            throw new CustomDomainException("TXT record not confirmed. Check the name and value, then retry after DNS propagation.");
+        }
         domain.markVerified(LocalDateTime.now());
         customDomainRepository.save(domain);
         log.info("domain_verified domain={} projectId={}", domain.getDomainName(), projectId);
@@ -189,7 +191,8 @@ public class CustomDomainService {
     private static boolean isDomainNameValid(String domain) {
         // Simple validation: must match DNS name pattern (alphanumeric, hyphens, dots; no spaces, no
         // wildcards)
-        return domain.matches("^(?!-)[a-zA-Z0-9-]{1,63}(?<!-)(\\.[a-zA-Z0-9-]{1,63})*$");
+        return domain.length() <= 225 && domain.contains(".") && !domain.matches("[0-9.]+")
+                && !domain.contains(".-") && !domain.contains("-.") && domain.matches("^(?!-)[a-zA-Z0-9-]{1,63}(?<!-)(\\.[a-zA-Z0-9-]{1,63})*$");
     }
 
     /** Exception for domain-related errors. */

@@ -1,0 +1,13 @@
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.jks
+**/*.p12
+**/*.pfx
+**/.git
+**/node_modules
+**/target
+**/dist
+**/*.log
+**/.npmrc

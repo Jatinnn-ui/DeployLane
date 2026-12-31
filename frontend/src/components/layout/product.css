@@ -694,3 +694,11 @@ button[data-variant='primary']:not(.metal-fill):hover,
 .app-page .monitor-stats .product-card { padding: clamp(.875rem, 1.7vw, 1.25rem); }
 .app-page .project-settings label { font-size: .875rem; font-weight: 520; }
 .app-page .project-settings textarea { font-family: var(--font-sans); line-height: 1.55; }
+
+/* Skip color interpolation only during an explicit palette change. */
+html.dl-theme-changing,
+html.dl-theme-changing *,
+html.dl-theme-changing *::before,
+html.dl-theme-changing *::after {
+  transition: none !important;
+}

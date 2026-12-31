@@ -13,7 +13,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { GithubIcon } from '@/components/icons/GithubIcon';
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from '@/components/ui/overlay';
 import { useToast } from '@/components/ui/toast';
-import { formatDuration } from '@/lib/utils';
+import { formatDuration, relativeTime } from '@/lib/utils';
 import type { ProjectSummary } from '@/types/api';
 import { ProjectArt } from './ProjectArt';
 
@@ -35,13 +35,7 @@ export function statusOf(p: ProjectSummary) {
       return 'Building';
   }
 }
-export function age(date: string) {
-  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(date)) / 60000));
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return minutes + 'm ago';
-  if (minutes < 1440) return Math.floor(minutes / 60) + 'h ago';
-  return Math.floor(minutes / 1440) + 'd ago';
-}
+export const age = relativeTime;
 
 export function ProjectCard({
   project: p,
@@ -91,13 +85,13 @@ export function ProjectCard({
               {state}
             </span>
             <span>·</span>
-            <time dateTime={d?.createdAt ?? p.createdAt}>{age(d?.createdAt ?? p.createdAt)}</time>
+            <time title={new Date(d?.createdAt ?? p.createdAt).toLocaleString()} dateTime={d?.createdAt ?? p.createdAt}>{age(d?.createdAt ?? p.createdAt)}</time>
             {pinned && <Pin size={14} />}
           </div>
         </div>
       </div>
       <div className="commit">
-        <p className="message cut" title={d?.commitMessage ?? ''}>
+        <p className="message cut">
           {d?.commitMessage || (d ? 'No commit message' : 'No deployments yet')}
         </p>
         <div className="line">

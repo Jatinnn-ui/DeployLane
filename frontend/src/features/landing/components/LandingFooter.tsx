@@ -2,8 +2,6 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { GithubIcon } from '@/components/icons/GithubIcon';
-import { LinkedinIcon } from '@/components/icons/LinkedinIcon';
-import { DiscordIcon, XIcon } from '@/components/icons/SocialIcons';
 import { Button } from '@/components/ui/button';
 import type { IconComponent } from './icon-type';
 import { Wordmark } from './Wordmark';
@@ -15,7 +13,7 @@ const COLUMNS: Array<{ heading: string; links: Array<{ label: string; href: stri
       { label: 'Features', href: '/#features' },
       { label: 'How it works', href: '/#how' },
       { label: 'Pricing', href: '/pricing', to: '/pricing' },
-      { label: 'Changelog', href: '#changelog' },
+      { label: 'What’s new', href: '/#changes' },
     ],
   },
   {
@@ -23,32 +21,29 @@ const COLUMNS: Array<{ heading: string; links: Array<{ label: string; href: stri
     links: [
       { label: 'Documentation', href: 'https://github.com/Jatinnn-ui/DeployLane#readme' },
       { label: 'GitHub', href: 'https://github.com/Jatinnn-ui/DeployLane' },
-      { label: 'API Reference', href: '#api' },
-      { label: 'Status', href: '#status' },
+      { label: 'Git commands', href: '/#api' },
+      { label: 'Demo status', href: '/#status' },
     ],
   },
   {
     heading: 'Company',
     links: [
-      { label: 'About', href: '#about' },
-      { label: 'Blog', href: '#blog' },
-      { label: 'Privacy', href: '#privacy' },
-      { label: 'Contact', href: 'mailto:hello@deploylane.online' },
+      { label: 'About', href: '/#about' },
+      { label: 'First deployment', href: '/#blog' },
+      { label: 'Privacy', href: '/#privacy' },
+      { label: 'Contact', href: 'mailto:contact.deploylane@gmail.com' },
     ],
   },
 ];
 
 const SOCIALS: Array<{ label: string; href: string; icon: IconComponent }> = [
-  { label: 'GitHub', href: 'https://github.com/Jatinnn-ui', icon: GithubIcon },
-  { label: 'X', href: 'https://x.com', icon: XIcon },
-  { label: 'Discord', href: 'https://discord.com', icon: DiscordIcon },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com', icon: LinkedinIcon },
+  { label: 'GitHub', href: 'https://github.com/Jatinnn-ui/DeployLane', icon: GithubIcon },
 ];
 
 const LEGAL = [
-  { label: 'Terms', href: '#terms' },
-  { label: 'Privacy', href: '#privacy' },
-  { label: 'Security', href: '#security' },
+  { label: 'Service information', href: '/#terms' },
+  { label: 'Privacy', href: '/#privacy' },
+  { label: 'Infrastructure', href: '/#infrastructure' },
 ];
 
 /** Newsletter capture — composes a mail since there's no list endpoint yet. */
@@ -60,7 +55,7 @@ function NewsletterForm() {
     if (!email) return;
     const subject = encodeURIComponent('Subscribe to DeployLane updates');
     const body = encodeURIComponent(`Please add ${email} to the DeployLane updates list.`);
-    window.location.href = `mailto:hello@deploylane.online?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:contact.deploylane@gmail.com?subject=${subject}&body=${body}`;
   }
 
   return (

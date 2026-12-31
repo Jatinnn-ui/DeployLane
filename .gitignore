@@ -23,7 +23,11 @@ coverage/
 !.env.example
 *.pem
 *.key
-!**/src/**/*.key
+*.p12
+*.pfx
+*.jks
+*.env.backup
+.env-*
 
 # ---- DeployForge runtime data ----
 /data/

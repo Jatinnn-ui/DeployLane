@@ -216,7 +216,7 @@ public class AccountController {
     @PatchMapping("/referral")
     @Operation(
             summary = "Choose a custom referral code",
-            description = "3-20 characters: letters, numbers and dashes. Must be unique and not reserved.")
+            description = "3-16 characters: letters, numbers and dashes. Must be unique and not reserved.")
     @Transactional
     public ReferralSummaryResponse updateReferralCode(
             @AuthenticationPrincipal AuthenticatedUser user,

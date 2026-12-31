@@ -188,7 +188,6 @@ html:has(.lane-site) {
 .lane-site .sidebar button,
 .lane-site .cta,
 .lane-site .bottom,
-.lane-site .dialog-head,
 .lane-site .socials,
 .lane-site .socials button,
 .lane-site .subscribe form div,
@@ -214,11 +213,11 @@ html:has(.lane-site) {
   width: max-content;
 }
 
-.lane-site .primary {
-  gap: clamp(1.3rem, 4.1cqw, 4rem);
-}
-.lane-site .actions {
-  gap: clamp(1.2rem, 2.95cqw, 3rem);
+@media (width > 820px) {
+  .lane-site .header .primary,
+  .lane-site .header .actions {
+    gap: clamp(16px, calc(4vw - 17px), 40px);
+  }
 }
 .lane-site .round,
 .lane-site .btn {
@@ -1443,131 +1442,7 @@ html:has(.lane-site) {
 .lane-site .bottom span {
   margin-right: auto;
 }
-/* Local demo panels */
-body:has(.lane-site):has(dialog[open]) {
-  overflow: hidden;
-}
-.lane-site dialog {
-  width: min(92vw, 510px);
-  max-height: 90dvh;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 26px;
-  color: var(--ink);
-  background: var(--panel);
-  box-shadow: 0 32px 160px #0008;
-  overscroll-behavior: contain;
-}
-.lane-site dialog::backdrop {
-  background: #030707a6;
-  backdrop-filter: blur(6px);
-}
-.lane-site dialog[open] {
-  animation: lane-enter 0.28s var(--ease);
-}
-.lane-site .dialog-pad {
-  padding: clamp(1.45rem, 4vw, 2.35rem);
-}
-.lane-site .dialog-head {
-  justify-content: space-between;
-  margin-bottom: 1.9rem;
-}
-.lane-site .dialog-head .wordmark {
-  font-size: 1.55rem;
-}
-.lane-site .dialog-head .round {
-  width: 44px;
-}
-.lane-site #detail h2 {
-  font-size: clamp(1.7rem, 4vw, 2.2rem);
-  margin-bottom: 1rem;
-}
-.lane-site #detail p {
-  margin: 1rem 0;
-  color: var(--body);
-  font-weight: 420;
-  line-height: 1.6;
-}
-.lane-site #detail .btn {
-  width: 100%;
-  margin-top: 0.85rem;
-}
-.lane-site #detail .item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  padding: 1rem;
-  border-radius: 15px;
-  border: 1px solid var(--line);
-  margin: 0.6rem 0;
-  text-align: left;
-  font-weight: 675;
-}
-.lane-site #detail .item small {
-  font-size: 0.86rem;
-  color: var(--quiet);
-  font-weight: 485;
-}
-.lane-site #detail button.item:hover {
-  border-color: var(--accent);
-}
-.lane-site #detail label {
-  font-size: 0.95rem;
-  display: block;
-  margin-top: 1rem;
-}
-.lane-site #detail select {
-  border: 1px solid var(--line);
-  background: var(--card);
-  padding: 0.7rem 1rem;
-  width: 100%;
-  font: inherit;
-  color: inherit;
-  border-radius: 0.8rem;
-  margin: 0.35rem 0 0.65rem;
-}
-.lane-site #detail .good {
-  color: var(--accent);
-}
-.lane-site #detail .notice {
-  font-size: 0.89rem;
-  color: var(--quiet);
-}
-.lane-site #detail code {
-  font-size: 0.87rem;
-  overflow-wrap: anywhere;
-}
-.lane-site .push-example {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-left: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
-}
-.lane-site .push-example code {
-  user-select: all;
-}
-.lane-site .push-example button {
-  color: var(--accent);
-  min-height: 44px;
-  padding-inline: 12px;
-  font-weight: 650;
-}
-.lane-site .push-example button:hover {
-  text-decoration: underline;
-}
-.lane-site .copy-feedback:not(:empty) {
-  display: block;
-  margin-top: 6px;
-  color: var(--quiet);
-  font-size: 14px;
-}
-.lane-site :is(.pipe-card, .console, #log) {
+.lane-site :is(.pipe-card, .console) {
   font-variant-numeric: tabular-nums;
 }
 .lane-site :is(.benefits h2, .infra h2, .intro p) {
@@ -1633,12 +1508,6 @@ body:has(.lane-site):has(dialog[open]) {
   .lane-site .header .wordmark {
     font-size: 1.55rem;
   }
-  .lane-site .primary {
-    gap: 2.6cqw;
-  }
-  .lane-site .actions {
-    gap: 2cqw;
-  }
   .lane-site .btn {
     padding: 0.88em 1.1em;
     gap: 0.5em;
@@ -1659,9 +1528,6 @@ body:has(.lane-site):has(dialog[open]) {
   }
   .lane-site .header .btn {
     padding: 0.75em 1em;
-  }
-  .lane-site .primary {
-    gap: 2.2cqw;
   }
   .lane-site .buttons .btn {
     padding: 0.87em 0.93em;
@@ -1688,14 +1554,14 @@ body:has(.lane-site):has(dialog[open]) {
   html:has(.lane-site) {
     scroll-padding-top: 1rem;
   }
+}
+@media (max-width: 820px) {
+  .lane-site .header .actions { gap: 2.6vw; }
   .lane-site .header {
     min-height: 75px;
   }
   .lane-site .header .wordmark {
     font-size: clamp(1.24rem, 5.8vw, 1.72rem);
-  }
-  .lane-site .actions {
-    gap: 2cqw;
   }
   .lane-site .header .btn,
   .lane-site .signin,
@@ -1737,6 +1603,8 @@ body:has(.lane-site):has(dialog[open]) {
     padding: 0.9rem 1rem;
     text-align: left;
   }
+}
+@media (max-width: 720px) {
   .lane-site .hero {
     display: block;
     padding: clamp(1.6rem, 7vw, 2.35rem) 0 1.1rem;
@@ -1997,21 +1865,14 @@ body:has(.lane-site):has(dialog[open]) {
 .lane-site .wordmark {
   transform: none;
 }
-.lane-site .wordmark img {
+.lane-site .wordmark .brand-logo {
   display: block;
   height: 1em;
-  width: auto;
-  max-width: none;
-  object-fit: contain;
+  width: calc(1em * 672 / 144);
 }
-.lane-site .wordmark .brand-light {
-  display: none;
-}
-.lane-site[data-theme="light"] .wordmark .brand-dark {
-  display: none;
-}
-.lane-site[data-theme="light"] .wordmark .brand-light {
-  display: block;
+.lane-site[data-theme="light"] .brand-logo {
+  --brand-mark: url(#brush-light);
+  --brand-name: #090A09;
 }
 
 /* Keep the reflection within the original SVG silhouettes. */
@@ -2379,15 +2240,6 @@ body:has(.lane-site):has(dialog[open]) {
   .lane-site .footer .wordmark {
     font-size: 1.15rem;
   }
-  .lane-site .dialog-head .wordmark {
-    font-size: 1rem;
-  }
-  .lane-site .dialog-pad {
-    padding: 1rem;
-  }
-  .lane-site #detail .item {
-    flex-wrap: wrap;
-  }
 }
 
 .lane-site .appliance {
@@ -2398,9 +2250,7 @@ body:has(.lane-site):has(dialog[open]) {
   --lime: #78b500;
   --lime-bright: #9ed708;
 }
-.lane-site dialog {
-  margin: auto;
-}
+
 .lane-site .scene .pipe-card {
   font-family: LaneInter, system-ui, sans-serif;
 }
@@ -2428,9 +2278,6 @@ html:has(.lane-site) {
   .lane-site .header .round {
     width: clamp(44px, 12.6vw, 51px);
     font-size: 1.22rem;
-  }
-  .lane-site .header .actions {
-    gap: 2.6vw;
   }
   .lane-site .primary.open {
     max-height: calc(100dvh - 96px);
@@ -2819,18 +2666,10 @@ html:has(.lane-site) {
 .lane-site .signature-icon {
   width: clamp(52px, 8cqw, 82px);
   aspect-ratio: 1;
-  background: linear-gradient(
-    165deg,
-    var(--logo) 15%,
-    var(--brand-glint) 38%,
-    var(--logo) 52%,
-    var(--mark-base, #8cc903) 72%,
-    var(--logo)
-  );
-  mask: url(/landing/lane/icon-dark.svg) center/contain no-repeat;
+  background: url(/landing/lane/icon-dark.svg) center/contain no-repeat;
 }
 .lane-site[data-theme="light"] .signature-icon {
-  --mark-base: #397609;
+  background-image: url(/landing/lane/icon-light.svg);
 }
 .lane-site .vfoot-stage {
   position: relative;
@@ -4192,3 +4031,10 @@ html:has(.lane-site), body:has(.lane-site) {
 .lane-site[data-theme="light"] .pricing-badge { background: var(--accent); color: white; }
 @media (max-width: 1050px) { .lane-site .pricing-plan-top { min-height: 11rem; } .lane-site .pricing-plan-top img { width: 75px; } }
 @media (max-width: 820px) { .lane-site .pricing-grid { grid-template-columns: 1fr; max-width: 550px; margin-inline: auto; } .lane-site .pricing-plan-top { min-height: 0; } .lane-site .pricing-plan-top img { width: clamp(85px, 22vw, 120px); } .lane-site .pricing-amount { margin-top: 1rem; } }
+
+.lane-site .motion-away *,
+.lane-site .motion-away *::before,
+.lane-site .motion-away *::after,
+.lane-site .motion-away::before {
+  animation-play-state: paused !important;
+}

@@ -86,7 +86,7 @@ export function DeploymentDetailPage() {
             onClear={stream.clear}
             onDownload={() => downloadDeploymentLogs(deployment.id)}
             emptyMessage={
-              inProgress ? 'Waiting for the first line of output...' : 'This deployment produced no logs.'
+              inProgress ? 'Waiting for the first line of output...' : 'No saved logs are available for this deployment.'
             }
           />
 

@@ -119,7 +119,7 @@ describe('LogTerminal', () => {
 
   it('shows the live connection state', () => {
     renderTerminal({ socketState: 'open' });
-    expect(screen.getByText('Live')).toBeInTheDocument();
+    expect(screen.getByText('Stream connected')).toBeInTheDocument();
   });
 
   it('explains a broken stream rather than looking idle', () => {

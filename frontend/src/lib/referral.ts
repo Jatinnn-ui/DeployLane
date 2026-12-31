@@ -10,8 +10,9 @@ const STORAGE_KEY = 'deploylane.ref';
 /** Remembers a referral code (from the /r/:code pretty link). */
 export function storeReferral(code: string): void {
   try {
-    if (code && code.trim()) {
-      sessionStorage.setItem(STORAGE_KEY, code.trim().slice(0, 16));
+    const value = code.trim();
+    if (/^[a-zA-Z0-9][a-zA-Z0-9-]{1,14}[a-zA-Z0-9]$/.test(value)) {
+      sessionStorage.setItem(STORAGE_KEY, value);
     }
   } catch {
     /* ignore */
@@ -23,9 +24,7 @@ export function captureReferralFromUrl(): void {
   try {
     const params = new URLSearchParams(window.location.search);
     const ref = params.get('ref');
-    if (ref && ref.trim()) {
-      sessionStorage.setItem(STORAGE_KEY, ref.trim().slice(0, 16));
-    }
+    if (ref) storeReferral(ref);
   } catch {
     // sessionStorage can throw in private modes; a missing referral is never fatal.
   }
